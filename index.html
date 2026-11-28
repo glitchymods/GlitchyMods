@@ -52,7 +52,7 @@
     position:relative;
     z-index:1;
     text-align:center;
-    padding:70px 20px 20px;
+    padding:70px 20px 40px;
   }
 
   h1{
@@ -119,24 +119,24 @@
 
   /* Tabs */
   .tabs-container {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 30px;
     position: relative;
     z-index: 1;
+    max-width: 1180px;
+    margin: 0 auto;
     padding: 0 20px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
   }
 
   .tab-btn {
     background: var(--card);
-    backdrop-filter: blur(8px);
     border: 1px solid var(--border);
     color: var(--muted);
-    padding: 10px 20px;
+    padding: 10px 22px;
     border-radius: 100px;
-    font-size: 0.9rem;
+    font-size: 0.95rem;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -146,13 +146,14 @@
   .tab-btn:hover {
     border-color: #3a3a58;
     color: var(--text);
+    background: var(--card-hover);
   }
 
   .tab-btn.active {
     background: linear-gradient(135deg, var(--accent), var(--accent-2));
     color: #fff;
     border-color: transparent;
-    box-shadow: 0 4px 15px rgba(255,46,136,0.3);
+    box-shadow: 0 4px 18px rgba(255,46,136,.3);
   }
 
   /* Grid */
@@ -163,7 +164,7 @@
     max-width:1180px;
     width:100%;
     margin:0 auto;
-    padding:40px 20px 70px;
+    padding:30px 20px 70px; /* Reduced top padding since tabs are above */
   }
 
   .grid{
@@ -375,6 +376,7 @@
     word-wrap: break-word;
   }
   
+  /* Hide feedback box on very small screens to prevent overlap */
   @media (max-width: 600px) {
     .feedback-box {
       display: none;
@@ -395,15 +397,12 @@
       </svg>
       <input id="search" type="text" placeholder="Search mods..." autocomplete="off">
     </div>
-
-    <!-- Tabs Navigation -->
-    <div class="tabs-container">
-      <button class="tab-btn active" data-category="All">All Mods</button>
-      <button class="tab-btn" data-category="LoveManiac">LoveManiac</button>
-      <button class="tab-btn" data-category="Beat Banger">Beat Banger</button>
-      <button class="tab-btn" data-category="CS2">CS2</button>
-    </div>
   </header>
+
+  <!-- Tabs -->
+  <div class="tabs-container" id="tabs-container">
+    <!-- Tabs will be generated here by JS -->
+  </div>
 
   <main>
     <div class="grid" id="grid"></div>
@@ -424,63 +423,64 @@
 
 <script>
   /* ============================================================
-     MOD LIST (Updated CheeseIt2 description)
+     MOD LIST
      ============================================================ */
   const MODS = [
     {
       name: "BeatBanger",
       author: "Glitchy",
+      category: "Beat Banger",
       description: "BeatBanger mod package. Download the .zip and extract it.",
-      url: "https://codeload.github.com/FortheLolzahaha-alt/CheeseIt2/zip/refs/heads/main",
-      isNew: true,
-      category: "Beat Banger"
+      url: "https://www.dropbox.com/scl/fi/ixbu92scqlechtimgjwlw/BeatBanger.zip?rlkey=wxsayv5ce2diq134irjlcm23h&st=16fu3ehi&dl=0",
+      isNew: true
     },
     {
-      name: "CheeseIt2",
-      author: "Glitchy",
-      description: "CS2 ESP cheat from Github",
-      url: "https://codeload.github.com/FortheLolzahaha-alt/CheeseIt2/zip/refs/heads/main",
-      isNew: true,
-      category: "CS2"
+      name: "Cheese It 2",
+      author: "FortheLolzahaha-alt",
+      category: "Cs2",
+      description: "Cheese It 2 mod. Download the .zip from GitHub.",
+      url: "https://codeload.github.com/FortheLolzahaha-alt/CheeseIt2/zip/refs/heads/main"
+      isNew: true
     },
     {
       name: "LoveManiac",
       author: "Glitchy",
+      category: "LoveManiac",
       description: "The original LoveManiac mod.",
-      url: "https://not-sfw.itch.io/love-maniac-mod",
-      category: "LoveManiac"
+      url: "https://not-sfw.itch.io/love-maniac-mod"
     },
     {
       name: "LoveManiac Mod Loader",
       author: "Glitchy",
+      category: "LoveManiac",
       description: "Required loader used to install and run LoveManiac mods.",
-      url: "https://not-sfw.itch.io/love",
-      category: "LoveManiac"
+      url: "https://not-sfw.itch.io/love"
     },
     {
       name: "LoveManiac: Scarlet Lust",
       author: "Glitchy",
+      category: "LoveManiac",
       description: "Scarlet Lust expansion for LoveManiac.",
-      url: "https://not-sfw.itch.io/lovemaniac-scarlet-lust-mod",
-      category: "LoveManiac"
+      url: "https://not-sfw.itch.io/lovemaniac-scarlet-lust-mod"
     },
     {
       name: "LoveManiac: Scarlet Lust — 10 HP",
       author: "susplayr",
+      category: "LoveManiac",
       description: "Scarlet Lust with the 10 HP difficulty variant.",
-      url: "https://susplayr.itch.io/lovemaniac-scarlet-lust-mod-10-hp",
-      category: "LoveManiac"
+      url: "https://susplayr.itch.io/lovemaniac-scarlet-lust-mod-10-hp"
     }
   ];
+
+  const CATEGORIES = ["All", "LoveManiac", "Beat Banger", "Cs2"];
 
   const grid  = document.getElementById('grid');
   const empty = document.getElementById('empty');
   const search = document.getElementById('search');
-  const tabs = document.querySelectorAll('.tab-btn');
+  const tabsContainer = document.getElementById('tabs-container');
 
-  // State variables for filtering
-  let currentCategory = 'All';
-  let currentSearch = '';
+  let currentCategory = "All";
+  let currentSearch = "";
 
   const DOWNLOAD_ICON = `
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
@@ -490,31 +490,49 @@
       <line x1="12" y1="15" x2="12" y2="3"></line>
     </svg>`;
 
-  function updateDisplay() {
-    // Filter logic based on BOTH category and search text
-    const filtered = MODS.filter(mod => {
-      const matchesCategory = currentCategory === 'All' || mod.category === currentCategory;
-      const matchesSearch = 
-        mod.name.toLowerCase().includes(currentSearch) ||
-        mod.description.toLowerCase().includes(currentSearch) ||
-        mod.author.toLowerCase().includes(currentSearch);
-      
-      return matchesCategory && matchesSearch;
+  // Render Tabs
+  function renderTabs() {
+    tabsContainer.innerHTML = '';
+    CATEGORIES.forEach(cat => {
+      const btn = document.createElement('button');
+      btn.className = `tab-btn ${currentCategory === cat ? 'active' : ''}`;
+      btn.textContent = cat;
+      btn.onclick = () => {
+        currentCategory = cat;
+        renderTabs(); // Re-render tabs to update active class
+        renderMods(); // Re-render mods to filter
+      };
+      tabsContainer.appendChild(btn);
     });
-
-    render(filtered);
   }
 
-  function render(list){
+  // Render Mods
+  function renderMods(){
     grid.innerHTML = '';
 
-    if(list.length === 0){
+    // Filter by Category first
+    let filtered = MODS;
+    if (currentCategory !== "All") {
+      filtered = filtered.filter(m => m.category === currentCategory);
+    }
+
+    // Then filter by Search
+    if (currentSearch) {
+      const q = currentSearch.toLowerCase();
+      filtered = filtered.filter(m =>
+        m.name.toLowerCase().includes(q) ||
+        m.description.toLowerCase().includes(q) ||
+        m.author.toLowerCase().includes(q)
+      );
+    }
+
+    if(filtered.length === 0){
       empty.style.display = 'block';
       return;
     }
     empty.style.display = 'none';
 
-    list.forEach(mod => {
+    filtered.forEach(mod => {
       const card = document.createElement('div');
       card.className = mod.isNew ? 'card highlight' : 'card';
 
@@ -532,31 +550,20 @@
     });
   }
 
-  /* Search listener */
+  /* Live search filter */
   search.addEventListener('input', () => {
-    currentSearch = search.value.trim().toLowerCase();
-    updateDisplay();
+    currentSearch = search.value.trim();
+    renderMods();
   });
 
-  /* Tab listener */
-  tabs.forEach(tab => {
-    tab.addEventListener('click', () => {
-      // Update active styling
-      tabs.forEach(t => t.classList.remove('active'));
-      tab.classList.add('active');
-      
-      // Update state and re-render
-      currentCategory = tab.getAttribute('data-category');
-      updateDisplay();
-    });
-  });
-
-  // Initial render
-  updateDisplay();
+  // Initialize
+  renderTabs();
+  renderMods();
 
   /* ============================================================
      WEBHOOK / MOD IDEA SUBMISSION
      ============================================================ */
+  
   const part1 = "https://discord.com/api/webhooks/";
   const part2 = "1576279410515124274";
   const part3 = "gOhyqpA7RlztxrTVWPW6aok261PkSM7HKal5ChXhkmiWw6hkPnoo7lBr5e8lvdkQwp1U";
@@ -592,7 +599,7 @@
       // 2. Create FormData
       const formData = new FormData();
       
-      // 3. Define the payload
+      // 3. Define the payload with attachments
       formData.append('payload_json', JSON.stringify({
         content: `**New Mod Idea:**\n> ${idea}`,
         attachments: [
