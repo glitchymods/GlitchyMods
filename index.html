@@ -4,19 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mod Downloads</title>
-<!-- Custom JPG Favicon -->
 <link rel="icon" type="image/jpeg" href="favicon.jpg">
 
 <style>
   :root{
     --bg:#0a0a10;
-    --card:rgba(19, 19, 29, 0.85); /* Slightly transparent to show background */
+    --card:rgba(19, 19, 29, 0.85);
     --card-hover:rgba(24, 24, 38, 0.95);
     --border:#242438;
     --text:#e8e8f2;
     --muted:#b0b0c8;
     --accent:#ff2e88;
     --accent-2:#8b5cf6;
+    --yellow:#facc15;
   }
 
   *{box-sizing:border-box;margin:0;padding:0;}
@@ -29,10 +29,9 @@
     flex-direction:column;
     overflow-x:hidden;
     
-    /* Desktop Background (PC) */
     background-color: var(--bg);
     background-image: 
-      linear-gradient(rgba(10, 10, 16, 0.85), rgba(10, 10, 16, 0.85)), /* Dark overlay for readability */
+      linear-gradient(rgba(10, 10, 16, 0.85), rgba(10, 10, 16, 0.85)),
       url('pc-bg.jpg');
     background-size: cover;
     background-position: center;
@@ -40,13 +39,12 @@
     background-repeat: no-repeat;
   }
 
-  /* Mobile Background (Phone) */
   @media (max-width: 768px) {
     body {
       background-image: 
         linear-gradient(rgba(10, 10, 16, 0.85), rgba(10, 10, 16, 0.85)),
         url('phone-bg.jpg');
-      background-attachment: scroll; /* Fixes a known bug with fixed backgrounds on mobile */
+      background-attachment: scroll; 
     }
   }
 
@@ -138,7 +136,7 @@
 
   .card{
     background:var(--card);
-    backdrop-filter: blur(8px); /* Blurs the background image behind the cards */
+    backdrop-filter: blur(8px);
     border:1px solid var(--border);
     border-radius:16px;
     padding:26px 24px 24px;
@@ -146,7 +144,7 @@
     flex-direction:column;
     position:relative;
     overflow:hidden;
-    transition:transform .25s ease, border-color .25s ease, background .25s ease;
+    transition:transform .25s ease, border-color .25s ease, background .25s ease, box-shadow .25s ease;
     box-shadow: 0 8px 32px rgba(0,0,0,0.3);
   }
 
@@ -166,6 +164,34 @@
     background:var(--card-hover);
   }
   .card:hover::before{opacity:1;}
+
+  /* Yellow Highlight */
+  .card.highlight {
+    border-color: rgba(250, 204, 21, 0.4);
+    box-shadow: 0 8px 32px rgba(250, 204, 21, 0.1);
+  }
+  .card.highlight::before {
+    background: var(--yellow);
+    opacity: 1;
+  }
+  .card.highlight:hover {
+    border-color: var(--yellow);
+    box-shadow: 0 8px 32px rgba(250, 204, 21, 0.25);
+  }
+
+  .badge-new {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: var(--yellow);
+    color: #000;
+    font-weight: 800;
+    font-size: 0.7rem;
+    letter-spacing: 1.5px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    box-shadow: 0 2px 10px rgba(250, 204, 21, 0.4);
+  }
 
   .author {
     font-size: 0.8rem;
@@ -237,6 +263,85 @@
     backdrop-filter: blur(8px);
   }
   footer strong{color:var(--accent); font-weight:600;}
+
+  /* ----- FEEDBACK BOX (Bottom Left) ----- */
+  .feedback-box {
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
+    z-index: 50;
+    background: var(--card);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    padding: 15px;
+    border-radius: 12px;
+    width: 240px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    transition: opacity 0.3s ease;
+  }
+  
+  .feedback-box h3 {
+    font-size: 0.85rem;
+    color: var(--text);
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+  
+  .feedback-box textarea {
+    width: 100%;
+    height: 60px;
+    resize: none;
+    padding: 8px;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.8rem;
+    margin-bottom: 10px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  
+  .feedback-box textarea:focus {
+    border-color: var(--accent);
+  }
+  
+  .feedback-box button {
+    width: 100%;
+    padding: 8px;
+    border: none;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+  }
+  
+  .feedback-box button:hover {
+    background: var(--accent-2);
+  }
+  
+  .feedback-box button:active {
+    transform: scale(0.98);
+  }
+  
+  #webhook-status {
+    font-size: 0.75rem;
+    margin-top: 8px;
+    text-align: center;
+    min-height: 16px;
+    color: var(--muted);
+  }
+  
+  /* Hide feedback box on very small screens to prevent overlap */
+  @media (max-width: 600px) {
+    .feedback-box {
+      display: none;
+    }
+  }
 </style>
 </head>
 <body>
@@ -263,11 +368,26 @@
     All downloads are hosted externally. Made with <strong>&hearts;</strong>
   </footer>
 
+  <!-- Feedback Box -->
+  <div class="feedback-box">
+    <h3>Send your ideas on what i should add</h3>
+    <textarea id="idea-input" placeholder="Type your idea here..."></textarea>
+    <button id="send-idea-btn">Send Idea</button>
+    <div id="webhook-status"></div>
+  </div>
+
 <script>
   /* ============================================================
-     MOD LIST — edit this array to add / remove / change mods
+     MOD LIST
      ============================================================ */
   const MODS = [
+    {
+      name: "BeatBanger",
+      author: "Glitchy",
+      description: "BeatBanger mod package. Download the .zip and extract it.",
+      url: "https://www.dropbox.com/scl/fi/ixbu92scqlechtimgjwlw/BeatBanger.zip?rlkey=wxsayv5ce2diq134irjlcm23h&st=16fu3ehi&dl=0",
+      isNew: true
+    },
     {
       name: "LoveManiac",
       author: "Glitchy",
@@ -285,12 +405,6 @@
       author: "Glitchy",
       description: "Scarlet Lust expansion for LoveManiac.",
       url: "https://not-sfw.itch.io/lovemaniac-scarlet-lust-mod"
-    },
-    {
-      name: "BeatBanger",
-      author: "Glitchy",
-      description: "BeatBanger mod package. Download the .zip and extract it.",
-      url: "https://www.dropbox.com/scl/fi/ixbu92scqlechtimgjwlw/BeatBanger.zip?rlkey=wxsayv5ce2diq134irjlcm23h&st=16fu3ehi&dl=0"
     },
     {
       name: "LoveManiac: Scarlet Lust — 10 HP",
@@ -323,9 +437,10 @@
 
     list.forEach(mod => {
       const card = document.createElement('div');
-      card.className = 'card';
+      card.className = mod.isNew ? 'card highlight' : 'card';
 
       card.innerHTML = `
+        ${mod.isNew ? '<div class="badge-new">NEW</div>' : ''}
         <div class="author">Made by ${mod.author}</div>
         <h2>${mod.name}</h2>
         <p>${mod.description}</p>
@@ -349,6 +464,66 @@
   });
 
   render(MODS);
+
+  /* ============================================================
+     WEBHOOK / MOD IDEA SUBMISSION
+     ============================================================ */
+  
+  // Obfuscated Webhook URL (Base64 parts) to help prevent basic scraping
+  const w1 = "aHR0cHM6Ly9kaXNjb3JkLmNvbS9hcGkvd2ViaG9va3Mv";
+  const w2 = "MTU3NjI3OTQxMDUxNTEyNDI3NC9nT2h5cXBBUjdSbHp0eHJUVldQVzZhb2sy";
+  const w3 = "NjFQa1NNN0hLYWw1Q2hYaGttaVd3NmhrUG5vbzdsQnI1ZThsdmRrUXdwMVU=";
+  const WEBHOOK_URL = atob(w1 + w2 + w3);
+
+  const ideaInput = document.getElementById('idea-input');
+  const sendBtn = document.getElementById('send-idea-btn');
+  const statusDiv = document.getElementById('webhook-status');
+
+  sendBtn.addEventListener('click', async () => {
+    const idea = ideaInput.value.trim();
+    
+    if (!idea) {
+      statusDiv.textContent = "Please type an idea first!";
+      statusDiv.style.color = "#ff5c5c";
+      return;
+    }
+
+    // Change button state
+    sendBtn.disabled = true;
+    sendBtn.textContent = "Sending...";
+    statusDiv.textContent = "";
+    
+    try {
+      const response = await fetch(WEBHOOK_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          content: `**New Mod Idea:**\n> ${idea}`
+        })
+      });
+
+      if (response.ok) {
+        statusDiv.textContent = "Idea sent successfully! Thank you!";
+        statusDiv.style.color = "#4ade80"; // Green
+        ideaInput.value = ""; // Clear input
+      } else {
+        throw new Error('Failed to send');
+      }
+    } catch (error) {
+      statusDiv.textContent = "Error sending idea. Try again later.";
+      statusDiv.style.color = "#ff5c5c";
+    } finally {
+      sendBtn.disabled = false;
+      sendBtn.textContent = "Send Idea";
+      
+      // Clear status message after 4 seconds
+      setTimeout(() => {
+        statusDiv.textContent = "";
+      }, 4000);
+    }
+  });
 </script>
 </body>
 </html>
