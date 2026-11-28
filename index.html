@@ -178,7 +178,7 @@
     backdrop-filter: blur(8px);
     border:1px solid var(--border);
     border-radius:16px;
-    padding:26px 24px 24px;
+    padding:16px 16px 24px 16px;
     display:flex;
     flex-direction:column;
     position:relative;
@@ -195,6 +195,7 @@
     background:linear-gradient(90deg, var(--accent), var(--accent-2));
     opacity:0;
     transition:opacity .25s ease;
+    z-index: 2;
   }
 
   .card:hover{
@@ -203,6 +204,17 @@
     background:var(--card-hover);
   }
   .card:hover::before{opacity:1;}
+
+  /* Thumbnail Image */
+  .card-image {
+    width: 100%;
+    height: 160px;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    background: rgba(0,0,0,0.3); 
+    border: 1px solid rgba(255,255,255,0.05);
+  }
 
   /* Yellow Highlight */
   .card.highlight {
@@ -220,8 +232,8 @@
 
   .badge-new {
     position: absolute;
-    top: 16px;
-    right: 16px;
+    top: 24px; 
+    right: 24px;
     background: var(--yellow);
     color: #000;
     font-weight: 800;
@@ -230,6 +242,14 @@
     padding: 4px 10px;
     border-radius: 6px;
     box-shadow: 0 2px 10px rgba(250, 204, 21, 0.4);
+    z-index: 3;
+  }
+
+  .card-content {
+    padding: 0 8px; 
+    display: flex;
+    flex-direction: column;
+    flex: 1;
   }
 
   .author {
@@ -398,10 +418,7 @@
     </div>
   </header>
 
-  <!-- Tabs -->
-  <div class="tabs-container" id="tabs-container">
-    <!-- Tabs will be generated here by JS -->
-  </div>
+  <div class="tabs-container" id="tabs-container"></div>
 
   <main>
     <div class="grid" id="grid"></div>
@@ -412,7 +429,6 @@
     All downloads are hosted externally. Made with <strong>&hearts;</strong>
   </footer>
 
-  <!-- Feedback Box -->
   <div class="feedback-box">
     <h3>Send your ideas on what i should add</h3>
     <textarea id="idea-input" placeholder="Type your idea here..."></textarea>
@@ -421,11 +437,10 @@
   </div>
 
 <script>
-  // Wait for the HTML to completely load before running the script
   document.addEventListener('DOMContentLoaded', () => {
     
     /* ============================================================
-       MOD LIST
+       MOD LIST 
        ============================================================ */
     const MODS = [
       {
@@ -434,46 +449,51 @@
         category: "Beat Banger",
         description: "BeatBanger mod package. Download the .zip and extract it.",
         url: "https://www.dropbox.com/scl/fi/ixbu92scqlechtimgjwlw/BeatBanger.zip?rlkey=wxsayv5ce2diq134irjlcm23h&st=16fu3ehi&dl=0",
-        isNew: true
+        isNew: true,
+        image: "beatbanger.jpg" 
       },
       {
         name: "Cheese It 2",
-        author: "FortheLolzahaha-alt",
+        author: "Glitchy",
         category: "Cs2",
         description: "Cheese It 2 mod. Download the .zip from GitHub.",
-        url: "https://codeload.github.com/FortheLolzahaha-alt/CheeseIt2/zip/refs/heads/main"
+        url: "https://codeload.github.com/FortheLolzahaha-alt/CheeseIt2/zip/refs/heads/main",
+        image: "cs2.png" 
       },
       {
         name: "LoveManiac",
         author: "Glitchy",
         category: "LoveManiac",
         description: "The original LoveManiac mod.",
-        url: "https://not-sfw.itch.io/love-maniac-mod"
+        url: "https://not-sfw.itch.io/love-maniac-mod",
+        image: "lovemaniac.png" 
       },
       {
         name: "LoveManiac Mod Loader",
         author: "Glitchy",
         category: "LoveManiac",
         description: "Required loader used to install and run LoveManiac mods.",
-        url: "https://not-sfw.itch.io/love"
+        url: "https://not-sfw.itch.io/love",
+        image: "lovemaniac-loader.png" 
       },
       {
         name: "LoveManiac: Scarlet Lust",
         author: "Glitchy",
         category: "LoveManiac",
         description: "Scarlet Lust expansion for LoveManiac.",
-        url: "https://not-sfw.itch.io/lovemaniac-scarlet-lust-mod"
+        url: "https://not-sfw.itch.io/lovemaniac-scarlet-lust-mod",
+        image: "scarlet-lust.png" 
       },
       {
         name: "LoveManiac: Scarlet Lust — 10 HP",
         author: "susplayr",
         category: "LoveManiac",
         description: "Scarlet Lust with the 10 HP difficulty variant.",
-        url: "https://susplayr.itch.io/lovemaniac-scarlet-lust-mod-10-hp"
+        url: "https://susplayr.itch.io/lovemaniac-scarlet-lust-mod-10-hp",
+        image: "scarlet-lust-10hp.png" 
       }
     ];
 
-    // Automatically generate the tab categories based on the mods
     const CATEGORIES = ["All", ...new Set(MODS.map(mod => mod.category))];
 
     const grid  = document.getElementById('grid');
@@ -492,7 +512,6 @@
         <line x1="12" y1="15" x2="12" y2="3"></line>
       </svg>`;
 
-    // Render Tabs
     function renderTabs() {
       tabsContainer.innerHTML = '';
       CATEGORIES.forEach(cat => {
@@ -501,24 +520,21 @@
         btn.textContent = cat;
         btn.onclick = () => {
           currentCategory = cat;
-          renderTabs(); // Update active button highlight
-          renderMods(); // Update mods list
+          renderTabs(); 
+          renderMods(); 
         };
         tabsContainer.appendChild(btn);
       });
     }
 
-    // Render Mods
     function renderMods(){
       grid.innerHTML = '';
 
-      // Filter by Category
       let filtered = MODS;
       if (currentCategory !== "All") {
         filtered = filtered.filter(m => m.category === currentCategory);
       }
 
-      // Filter by Search Bar
       if (currentSearch) {
         const q = currentSearch.toLowerCase();
         filtered = filtered.filter(m =>
@@ -540,25 +556,26 @@
 
         card.innerHTML = `
           ${mod.isNew ? '<div class="badge-new">NEW</div>' : ''}
-          <div class="author">Made by ${mod.author}</div>
-          <h2>${mod.name}</h2>
-          <p>${mod.description}</p>
-          <a class="btn" href="${mod.url}" target="_blank" rel="noopener noreferrer">
-            ${DOWNLOAD_ICON} Download Mod
-          </a>
+          <img src="${mod.image}" alt="${mod.name}" class="card-image" loading="lazy">
+          <div class="card-content">
+            <div class="author">Made by ${mod.author}</div>
+            <h2>${mod.name}</h2>
+            <p>${mod.description}</p>
+            <a class="btn" href="${mod.url}" target="_blank" rel="noopener noreferrer">
+              ${DOWNLOAD_ICON} Download Mod
+            </a>
+          </div>
         `;
 
         grid.appendChild(card);
       });
     }
 
-    /* Live search filter */
     search.addEventListener('input', () => {
       currentSearch = search.value.trim();
       renderMods();
     });
 
-    // Initialize everything
     renderTabs();
     renderMods();
 
@@ -588,9 +605,7 @@
       statusDiv.textContent = "";
       
       try {
-        // Fetch the Mac.jpg file
         const imageResponse = await fetch('Mac.jpg');
-        
         if (!imageResponse.ok) {
           throw new Error("Could not find Mac.jpg. Is it in the right folder?");
         }
@@ -600,18 +615,11 @@
         
         formData.append('payload_json', JSON.stringify({
           content: `**New Mod Idea:**\n> ${idea}`,
-          attachments: [
-            {
-              id: 0,
-              description: "Idea Image",
-              filename: "Mac.jpg"
-            }
-          ]
+          attachments: [{ id: 0, description: "Idea Image", filename: "Mac.jpg" }]
         }));
         
         formData.append('files[0]', imageBlob, 'Mac.jpg');
 
-        // Send to Discord
         const response = await fetch(WEBHOOK_URL, {
           method: 'POST',
           body: formData
