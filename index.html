@@ -415,17 +415,28 @@
     animation: nappp-pop-in .45s cubic-bezier(.2,.9,.25,1.25) both;
     filter: drop-shadow(0 8px 24px rgba(0,0,0,.55));
   }
-  .nappp-easter-egg img {
-    width: clamp(120px, 24vw, 210px);
-    height: auto;
-    max-height: 42vh;
-    object-fit: contain;
+  .nappp-portrait {
+    width: clamp(150px, 30vw, 250px);
+    height: clamp(150px, 30vw, 250px);
+    flex: 0 0 auto;
+    overflow: hidden;
     border-radius: 12px;
     border: 2px solid rgba(255,255,255,.2);
+    background: rgba(0,0,0,.25);
+  }
+  .nappp-portrait img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    object-fit: cover;
+    object-position: center 20%;
+    transform: scale(1.85);
+    transform-origin: center 20%;
   }
   .nappp-speech {
     position: relative;
-    margin-bottom: 36px;
+    margin-bottom: 72px;
     padding: 14px 18px;
     color: #171018;
     background: #fff3dc;
@@ -456,7 +467,89 @@
   }
   @media (max-width: 480px) {
     .nappp-easter-egg { right: 12px; bottom: 12px; gap: 8px; }
-    .nappp-speech { margin-bottom: 18px; padding: 10px 12px; }
+    .nappp-speech { margin-bottom: 48px; padding: 10px 12px; }
+  }
+
+
+  /* ----- THUMBNAIL CENSOR MODE ----- */
+  .censor-toolbar {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin: 18px auto 0;
+    padding: 0 20px;
+  }
+  .censor-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 15px;
+    color: var(--text);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: .9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+  }
+  .censor-toggle:hover { border-color: var(--accent); background: var(--card-hover); }
+  .censor-switch {
+    position: relative;
+    width: 38px;
+    height: 21px;
+    flex: 0 0 auto;
+    border-radius: 999px;
+    background: #55556a;
+    transition: background .2s;
+  }
+  .censor-switch::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: white;
+    transition: transform .2s;
+  }
+  .censor-toggle[aria-pressed="true"] .censor-switch { background: var(--accent); }
+  .censor-toggle[aria-pressed="true"] .censor-switch::after { transform: translateX(17px); }
+  .thumbnail-wrap {
+    position: relative;
+    width: 100%;
+    height: 160px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: rgba(0,0,0,.3);
+  }
+  .thumbnail-wrap .card-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    transition: filter .2s ease;
+  }
+  .thumbnail-wrap.is-censored .card-image { filter: blur(18px); transform: scale(1.08); }
+  .censor-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    background: rgba(0,0,0,.42);
+    font-size: .85rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-shadow: 0 2px 8px #000;
+    pointer-events: none;
   }
 
 </style>
@@ -477,6 +570,14 @@
   </header>
 
   <div class="tabs-container" id="tabs-container"></div>
+
+  <div class="censor-toolbar">
+    <button id="censor-toggle" class="censor-toggle" type="button" aria-pressed="true">
+      <span class="censor-switch" aria-hidden="true"></span>
+      <span id="censor-label">Censor mode: ON</span>
+    </button>
+  </div>
+
 
   <main>
     <div class="grid" id="grid"></div>
@@ -562,6 +663,32 @@
     let currentCategory = "All";
     let currentSearch = "";
 
+    // Censor the two requested thumbnails by default; remember the user's choice.
+    const CENSOR_STORAGE_KEY = "modSiteCensorMode";
+    const CENSORED_MOD_NAMES = new Set(["BeatBanger", "LoveManiac", "LoveManiac: Scarlet Lust"]);
+    let censorMode = true;
+    try {
+      const savedCensorMode = localStorage.getItem(CENSOR_STORAGE_KEY);
+      if (savedCensorMode !== null) censorMode = savedCensorMode === "true";
+    } catch (_) {}
+
+    const censorToggle = document.getElementById("censor-toggle");
+    const censorLabel = document.getElementById("censor-label");
+
+    function updateCensorToggle() {
+      censorToggle.setAttribute("aria-pressed", String(censorMode));
+      censorLabel.textContent = `Censor mode: ${censorMode ? "ON" : "OFF"}`;
+    }
+
+    censorToggle.addEventListener("click", () => {
+      censorMode = !censorMode;
+      try { localStorage.setItem(CENSOR_STORAGE_KEY, String(censorMode)); } catch (_) {}
+      updateCensorToggle();
+      renderMods();
+    });
+
+    updateCensorToggle();
+
     const DOWNLOAD_ICON = `
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
            stroke-linecap="round" stroke-linejoin="round">
@@ -614,7 +741,10 @@
 
         card.innerHTML = `
           ${mod.isNew ? '<div class="badge-new">NEW</div>' : ''}
-          <img src="${mod.image}" alt="${mod.name}" class="card-image" loading="lazy">
+          <div class="thumbnail-wrap ${censorMode && CENSORED_MOD_NAMES.has(mod.name) ? 'is-censored' : ''}">
+            <img src="${mod.image}" alt="${mod.name}" class="card-image" loading="lazy">
+            ${censorMode && CENSORED_MOD_NAMES.has(mod.name) ? '<span class="censor-overlay">CENSORED</span>' : ''}
+          </div>
           <div class="card-content">
             <div class="author">Made by ${mod.author}</div>
             <h2>${mod.name}</h2>
@@ -717,7 +847,9 @@
     egg.className = 'nappp-easter-egg';
     egg.setAttribute('role', 'status');
     egg.innerHTML = `
-      <img src="mrnappp.png" alt="Mr. Nappp">
+      <div class="nappp-portrait">
+        <img src="mrnappp.png" alt="Mr. Nappp">
+      </div>
       <div class="nappp-speech">Fuck off</div>
       <button class="nappp-close" type="button" aria-label="Close easter egg">&times;</button>
     `;
