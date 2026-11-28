@@ -467,10 +467,9 @@
   render(MODS);
 
   /* ============================================================
-     WEBHOOK / MOD IDEA SUBMISSION (NOW WITH IMAGE)
+     WEBHOOK / MOD IDEA SUBMISSION (FIXED IMAGE UPLOAD)
      ============================================================ */
   
-  // Obfuscated Webhook URL
   const part1 = "https://discord.com/api/webhooks/";
   const part2 = "1576279410515124274";
   const part3 = "gOhyqpA7RlztxrTVWPW6aok261PkSM7HKal5ChXhkmiWw6hkPnoo7lBr5e8lvdkQwp1U";
@@ -489,35 +488,42 @@
       return;
     }
 
-    // Change button state
     sendBtn.disabled = true;
     sendBtn.textContent = "Sending...";
     statusDiv.textContent = "";
     
     try {
-      // 1. Fetch the Mac.jpg file from your website folder
+      // 1. Fetch the Mac.jpg file
       const imageResponse = await fetch('Mac.jpg');
+      
       if (!imageResponse.ok) {
-        throw new Error("Could not find Mac.jpg. Make sure it's in the folder.");
+        throw new Error("Could not find Mac.jpg. Is it in the right folder?");
       }
+      
       const imageBlob = await imageResponse.blob();
 
-      // 2. Create FormData to send the text and the image together
+      // 2. Create FormData
       const formData = new FormData();
       
-      // Add the text payload (Discord requires this specific JSON format for multipart)
+      // 3. Define the payload. We MUST declare the attachment here so Discord knows to expect it.
       formData.append('payload_json', JSON.stringify({
-        content: `**New Mod Idea:**\n> ${idea}`
+        content: `**New Mod Idea:**\n> ${idea}`,
+        attachments: [
+          {
+            id: 0,
+            description: "Idea Image",
+            filename: "Mac.jpg"
+          }
+        ]
       }));
       
-      // Add the image
+      // 4. Append the actual image file
       formData.append('files[0]', imageBlob, 'Mac.jpg');
 
-      // 3. Send to Discord
+      // 5. Send to Discord
       const response = await fetch(WEBHOOK_URL, {
         method: 'POST',
         body: formData
-        // Note: Do NOT set Content-Type header here. The browser sets it automatically.
       });
 
       if (response.ok) {
