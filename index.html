@@ -52,7 +52,7 @@
     position:relative;
     z-index:1;
     text-align:center;
-    padding:70px 20px 40px;
+    padding:70px 20px 20px;
   }
 
   h1{
@@ -117,6 +117,44 @@
     pointer-events:none;
   }
 
+  /* Tabs */
+  .tabs-container {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 30px;
+    position: relative;
+    z-index: 1;
+    padding: 0 20px;
+  }
+
+  .tab-btn {
+    background: var(--card);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 10px 20px;
+    border-radius: 100px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: inherit;
+  }
+
+  .tab-btn:hover {
+    border-color: #3a3a58;
+    color: var(--text);
+  }
+
+  .tab-btn.active {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 4px 15px rgba(255,46,136,0.3);
+  }
+
   /* Grid */
   main{
     position:relative;
@@ -125,7 +163,7 @@
     max-width:1180px;
     width:100%;
     margin:0 auto;
-    padding:50px 20px 70px;
+    padding:40px 20px 70px;
   }
 
   .grid{
@@ -337,7 +375,6 @@
     word-wrap: break-word;
   }
   
-  /* Hide feedback box on very small screens to prevent overlap */
   @media (max-width: 600px) {
     .feedback-box {
       display: none;
@@ -357,6 +394,14 @@
         <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
       </svg>
       <input id="search" type="text" placeholder="Search mods..." autocomplete="off">
+    </div>
+
+    <!-- Tabs Navigation -->
+    <div class="tabs-container">
+      <button class="tab-btn active" data-category="All">All Mods</button>
+      <button class="tab-btn" data-category="LoveManiac">LoveManiac</button>
+      <button class="tab-btn" data-category="Beat Banger">Beat Banger</button>
+      <button class="tab-btn" data-category="CS2">CS2</button>
     </div>
   </header>
 
@@ -379,45 +424,63 @@
 
 <script>
   /* ============================================================
-     MOD LIST
+     MOD LIST (Updated CheeseIt2 description)
      ============================================================ */
   const MODS = [
     {
       name: "BeatBanger",
       author: "Glitchy",
       description: "BeatBanger mod package. Download the .zip and extract it.",
-      url: "https://www.dropbox.com/scl/fi/ixbu92scqlechtimgjwlw/BeatBanger.zip?rlkey=wxsayv5ce2diq134irjlcm23h&st=16fu3ehi&dl=0",
-      isNew: true
+      url: "https://codeload.github.com/FortheLolzahaha-alt/CheeseIt2/zip/refs/heads/main",
+      isNew: true,
+      category: "Beat Banger"
+    },
+    {
+      name: "CheeseIt2",
+      author: "Glitchy",
+      description: "CS2 ESP cheat from Github",
+      url: "https://codeload.github.com/FortheLolzahaha-alt/CheeseIt2/zip/refs/heads/main",
+      isNew: true,
+      category: "CS2"
     },
     {
       name: "LoveManiac",
       author: "Glitchy",
       description: "The original LoveManiac mod.",
-      url: "https://not-sfw.itch.io/love-maniac-mod"
+      url: "https://not-sfw.itch.io/love-maniac-mod",
+      category: "LoveManiac"
     },
     {
       name: "LoveManiac Mod Loader",
       author: "Glitchy",
       description: "Required loader used to install and run LoveManiac mods.",
-      url: "https://not-sfw.itch.io/love"
+      url: "https://not-sfw.itch.io/love",
+      category: "LoveManiac"
     },
     {
       name: "LoveManiac: Scarlet Lust",
       author: "Glitchy",
       description: "Scarlet Lust expansion for LoveManiac.",
-      url: "https://not-sfw.itch.io/lovemaniac-scarlet-lust-mod"
+      url: "https://not-sfw.itch.io/lovemaniac-scarlet-lust-mod",
+      category: "LoveManiac"
     },
     {
       name: "LoveManiac: Scarlet Lust — 10 HP",
       author: "susplayr",
       description: "Scarlet Lust with the 10 HP difficulty variant.",
-      url: "https://susplayr.itch.io/lovemaniac-scarlet-lust-mod-10-hp"
+      url: "https://susplayr.itch.io/lovemaniac-scarlet-lust-mod-10-hp",
+      category: "LoveManiac"
     }
   ];
 
   const grid  = document.getElementById('grid');
   const empty = document.getElementById('empty');
   const search = document.getElementById('search');
+  const tabs = document.querySelectorAll('.tab-btn');
+
+  // State variables for filtering
+  let currentCategory = 'All';
+  let currentSearch = '';
 
   const DOWNLOAD_ICON = `
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
@@ -426,6 +489,21 @@
       <polyline points="7 10 12 15 17 10"></polyline>
       <line x1="12" y1="15" x2="12" y2="3"></line>
     </svg>`;
+
+  function updateDisplay() {
+    // Filter logic based on BOTH category and search text
+    const filtered = MODS.filter(mod => {
+      const matchesCategory = currentCategory === 'All' || mod.category === currentCategory;
+      const matchesSearch = 
+        mod.name.toLowerCase().includes(currentSearch) ||
+        mod.description.toLowerCase().includes(currentSearch) ||
+        mod.author.toLowerCase().includes(currentSearch);
+      
+      return matchesCategory && matchesSearch;
+    });
+
+    render(filtered);
+  }
 
   function render(list){
     grid.innerHTML = '';
@@ -454,22 +532,31 @@
     });
   }
 
-  /* Live search filter */
+  /* Search listener */
   search.addEventListener('input', () => {
-    const q = search.value.trim().toLowerCase();
-    render(MODS.filter(m =>
-      m.name.toLowerCase().includes(q) ||
-      m.description.toLowerCase().includes(q) ||
-      m.author.toLowerCase().includes(q)
-    ));
+    currentSearch = search.value.trim().toLowerCase();
+    updateDisplay();
   });
 
-  render(MODS);
+  /* Tab listener */
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      // Update active styling
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      
+      // Update state and re-render
+      currentCategory = tab.getAttribute('data-category');
+      updateDisplay();
+    });
+  });
+
+  // Initial render
+  updateDisplay();
 
   /* ============================================================
-     WEBHOOK / MOD IDEA SUBMISSION (FIXED IMAGE UPLOAD)
+     WEBHOOK / MOD IDEA SUBMISSION
      ============================================================ */
-  
   const part1 = "https://discord.com/api/webhooks/";
   const part2 = "1576279410515124274";
   const part3 = "gOhyqpA7RlztxrTVWPW6aok261PkSM7HKal5ChXhkmiWw6hkPnoo7lBr5e8lvdkQwp1U";
@@ -505,7 +592,7 @@
       // 2. Create FormData
       const formData = new FormData();
       
-      // 3. Define the payload. We MUST declare the attachment here so Discord knows to expect it.
+      // 3. Define the payload
       formData.append('payload_json', JSON.stringify({
         content: `**New Mod Idea:**\n> ${idea}`,
         attachments: [
