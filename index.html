@@ -164,7 +164,7 @@
     max-width:1180px;
     width:100%;
     margin:0 auto;
-    padding:30px 20px 70px; /* Reduced top padding since tabs are above */
+    padding:30px 20px 70px;
   }
 
   .grid{
@@ -376,7 +376,6 @@
     word-wrap: break-word;
   }
   
-  /* Hide feedback box on very small screens to prevent overlap */
   @media (max-width: 600px) {
     .feedback-box {
       display: none;
@@ -422,223 +421,224 @@
   </div>
 
 <script>
-  /* ============================================================
-     MOD LIST
-     ============================================================ */
-  const MODS = [
-    {
-      name: "BeatBanger",
-      author: "Glitchy",
-      category: "Beat Banger",
-      description: "BeatBanger mod package. Download the .zip and extract it.",
-      url: "https://www.dropbox.com/scl/fi/ixbu92scqlechtimgjwlw/BeatBanger.zip?rlkey=wxsayv5ce2diq134irjlcm23h&st=16fu3ehi&dl=0",
-      isNew: true
-    },
-    {
-      name: "Cheese It 2",
-      author: "FortheLolzahaha-alt",
-      category: "Cs2",
-      description: "Cheese It 2 mod. Download the .zip from GitHub.",
-      url: "https://codeload.github.com/FortheLolzahaha-alt/CheeseIt2/zip/refs/heads/main"
-    },
-    {
-      name: "LoveManiac",
-      author: "Glitchy",
-      category: "LoveManiac",
-      description: "The original LoveManiac mod.",
-      url: "https://not-sfw.itch.io/love-maniac-mod"
-    },
-    {
-      name: "LoveManiac Mod Loader",
-      author: "Glitchy",
-      category: "LoveManiac",
-      description: "Required loader used to install and run LoveManiac mods.",
-      url: "https://not-sfw.itch.io/love"
-    },
-    {
-      name: "LoveManiac: Scarlet Lust",
-      author: "Glitchy",
-      category: "LoveManiac",
-      description: "Scarlet Lust expansion for LoveManiac.",
-      url: "https://not-sfw.itch.io/lovemaniac-scarlet-lust-mod"
-    },
-    {
-      name: "LoveManiac: Scarlet Lust — 10 HP",
-      author: "susplayr",
-      category: "LoveManiac",
-      description: "Scarlet Lust with the 10 HP difficulty variant.",
-      url: "https://susplayr.itch.io/lovemaniac-scarlet-lust-mod-10-hp"
-    }
-  ];
-
-  const CATEGORIES = ["All", "LoveManiac", "Beat Banger", "Cs2"];
-
-  const grid  = document.getElementById('grid');
-  const empty = document.getElementById('empty');
-  const search = document.getElementById('search');
-  const tabsContainer = document.getElementById('tabs-container');
-
-  let currentCategory = "All";
-  let currentSearch = "";
-
-  const DOWNLOAD_ICON = `
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-         stroke-linecap="round" stroke-linejoin="round">
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-      <polyline points="7 10 12 15 17 10"></polyline>
-      <line x1="12" y1="15" x2="12" y2="3"></line>
-    </svg>`;
-
-  // Render Tabs
-  function renderTabs() {
-    tabsContainer.innerHTML = '';
-    CATEGORIES.forEach(cat => {
-      const btn = document.createElement('button');
-      btn.className = `tab-btn ${currentCategory === cat ? 'active' : ''}`;
-      btn.textContent = cat;
-      btn.onclick = () => {
-        currentCategory = cat;
-        renderTabs(); // Re-render tabs to update active class
-        renderMods(); // Re-render mods to filter
-      };
-      tabsContainer.appendChild(btn);
-    });
-  }
-
-  // Render Mods
-  function renderMods(){
-    grid.innerHTML = '';
-
-    // Filter by Category first
-    let filtered = MODS;
-    if (currentCategory !== "All") {
-      filtered = filtered.filter(m => m.category === currentCategory);
-    }
-
-    // Then filter by Search
-    if (currentSearch) {
-      const q = currentSearch.toLowerCase();
-      filtered = filtered.filter(m =>
-        m.name.toLowerCase().includes(q) ||
-        m.description.toLowerCase().includes(q) ||
-        m.author.toLowerCase().includes(q)
-      );
-    }
-
-    if(filtered.length === 0){
-      empty.style.display = 'block';
-      return;
-    }
-    empty.style.display = 'none';
-
-    filtered.forEach(mod => {
-      const card = document.createElement('div');
-      card.className = mod.isNew ? 'card highlight' : 'card';
-
-      card.innerHTML = `
-        ${mod.isNew ? '<div class="badge-new">NEW</div>' : ''}
-        <div class="author">Made by ${mod.author}</div>
-        <h2>${mod.name}</h2>
-        <p>${mod.description}</p>
-        <a class="btn" href="${mod.url}" target="_blank" rel="noopener noreferrer">
-          ${DOWNLOAD_ICON} Download Mod
-        </a>
-      `;
-
-      grid.appendChild(card);
-    });
-  }
-
-  /* Live search filter */
-  search.addEventListener('input', () => {
-    currentSearch = search.value.trim();
-    renderMods();
-  });
-
-  // Initialize
-  renderTabs();
-  renderMods();
-
-  /* ============================================================
-     WEBHOOK / MOD IDEA SUBMISSION
-     ============================================================ */
-  
-  const part1 = "https://discord.com/api/webhooks/";
-  const part2 = "1576279410515124274";
-  const part3 = "gOhyqpA7RlztxrTVWPW6aok261PkSM7HKal5ChXhkmiWw6hkPnoo7lBr5e8lvdkQwp1U";
-  const WEBHOOK_URL = part1 + part2 + "/" + part3;
-
-  const ideaInput = document.getElementById('idea-input');
-  const sendBtn = document.getElementById('send-idea-btn');
-  const statusDiv = document.getElementById('webhook-status');
-
-  sendBtn.addEventListener('click', async () => {
-    const idea = ideaInput.value.trim();
+  // Wait for the HTML to completely load before running the script
+  document.addEventListener('DOMContentLoaded', () => {
     
-    if (!idea) {
-      statusDiv.textContent = "Please type an idea first!";
-      statusDiv.style.color = "#ff5c5c";
-      return;
-    }
-
-    sendBtn.disabled = true;
-    sendBtn.textContent = "Sending...";
-    statusDiv.textContent = "";
-    
-    try {
-      // 1. Fetch the Mac.jpg file
-      const imageResponse = await fetch('Mac.jpg');
-      
-      if (!imageResponse.ok) {
-        throw new Error("Could not find Mac.jpg. Is it in the right folder?");
+    /* ============================================================
+       MOD LIST
+       ============================================================ */
+    const MODS = [
+      {
+        name: "BeatBanger",
+        author: "Glitchy",
+        category: "Beat Banger",
+        description: "BeatBanger mod package. Download the .zip and extract it.",
+        url: "https://www.dropbox.com/scl/fi/ixbu92scqlechtimgjwlw/BeatBanger.zip?rlkey=wxsayv5ce2diq134irjlcm23h&st=16fu3ehi&dl=0",
+        isNew: true
+      },
+      {
+        name: "Cheese It 2",
+        author: "FortheLolzahaha-alt",
+        category: "Cs2",
+        description: "Cheese It 2 mod. Download the .zip from GitHub.",
+        url: "https://codeload.github.com/FortheLolzahaha-alt/CheeseIt2/zip/refs/heads/main"
+      },
+      {
+        name: "LoveManiac",
+        author: "Glitchy",
+        category: "LoveManiac",
+        description: "The original LoveManiac mod.",
+        url: "https://not-sfw.itch.io/love-maniac-mod"
+      },
+      {
+        name: "LoveManiac Mod Loader",
+        author: "Glitchy",
+        category: "LoveManiac",
+        description: "Required loader used to install and run LoveManiac mods.",
+        url: "https://not-sfw.itch.io/love"
+      },
+      {
+        name: "LoveManiac: Scarlet Lust",
+        author: "Glitchy",
+        category: "LoveManiac",
+        description: "Scarlet Lust expansion for LoveManiac.",
+        url: "https://not-sfw.itch.io/lovemaniac-scarlet-lust-mod"
+      },
+      {
+        name: "LoveManiac: Scarlet Lust — 10 HP",
+        author: "susplayr",
+        category: "LoveManiac",
+        description: "Scarlet Lust with the 10 HP difficulty variant.",
+        url: "https://susplayr.itch.io/lovemaniac-scarlet-lust-mod-10-hp"
       }
-      
-      const imageBlob = await imageResponse.blob();
+    ];
 
-      // 2. Create FormData
-      const formData = new FormData();
-      
-      // 3. Define the payload with attachments
-      formData.append('payload_json', JSON.stringify({
-        content: `**New Mod Idea:**\n> ${idea}`,
-        attachments: [
-          {
-            id: 0,
-            description: "Idea Image",
-            filename: "Mac.jpg"
-          }
-        ]
-      }));
-      
-      // 4. Append the actual image file
-      formData.append('files[0]', imageBlob, 'Mac.jpg');
+    // Automatically generate the tab categories based on the mods
+    const CATEGORIES = ["All", ...new Set(MODS.map(mod => mod.category))];
 
-      // 5. Send to Discord
-      const response = await fetch(WEBHOOK_URL, {
-        method: 'POST',
-        body: formData
+    const grid  = document.getElementById('grid');
+    const empty = document.getElementById('empty');
+    const search = document.getElementById('search');
+    const tabsContainer = document.getElementById('tabs-container');
+
+    let currentCategory = "All";
+    let currentSearch = "";
+
+    const DOWNLOAD_ICON = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+           stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+        <polyline points="7 10 12 15 17 10"></polyline>
+        <line x1="12" y1="15" x2="12" y2="3"></line>
+      </svg>`;
+
+    // Render Tabs
+    function renderTabs() {
+      tabsContainer.innerHTML = '';
+      CATEGORIES.forEach(cat => {
+        const btn = document.createElement('button');
+        btn.className = `tab-btn ${currentCategory === cat ? 'active' : ''}`;
+        btn.textContent = cat;
+        btn.onclick = () => {
+          currentCategory = cat;
+          renderTabs(); // Update active button highlight
+          renderMods(); // Update mods list
+        };
+        tabsContainer.appendChild(btn);
       });
-
-      if (response.ok) {
-        statusDiv.textContent = "Idea sent successfully! Thank you!";
-        statusDiv.style.color = "#4ade80"; 
-        ideaInput.value = ""; 
-      } else {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(`Discord Error: ${response.status} ${errorData.message || ''}`);
-      }
-    } catch (error) {
-      statusDiv.textContent = `Error: ${error.message || "Failed to fetch"}`;
-      statusDiv.style.color = "#ff5c5c";
-    } finally {
-      sendBtn.disabled = false;
-      sendBtn.textContent = "Send Idea";
-      
-      setTimeout(() => {
-        if(statusDiv.textContent.includes("Error")) return; 
-        statusDiv.textContent = "";
-      }, 6000);
     }
+
+    // Render Mods
+    function renderMods(){
+      grid.innerHTML = '';
+
+      // Filter by Category
+      let filtered = MODS;
+      if (currentCategory !== "All") {
+        filtered = filtered.filter(m => m.category === currentCategory);
+      }
+
+      // Filter by Search Bar
+      if (currentSearch) {
+        const q = currentSearch.toLowerCase();
+        filtered = filtered.filter(m =>
+          m.name.toLowerCase().includes(q) ||
+          m.description.toLowerCase().includes(q) ||
+          m.author.toLowerCase().includes(q)
+        );
+      }
+
+      if(filtered.length === 0){
+        empty.style.display = 'block';
+        return;
+      }
+      empty.style.display = 'none';
+
+      filtered.forEach(mod => {
+        const card = document.createElement('div');
+        card.className = mod.isNew ? 'card highlight' : 'card';
+
+        card.innerHTML = `
+          ${mod.isNew ? '<div class="badge-new">NEW</div>' : ''}
+          <div class="author">Made by ${mod.author}</div>
+          <h2>${mod.name}</h2>
+          <p>${mod.description}</p>
+          <a class="btn" href="${mod.url}" target="_blank" rel="noopener noreferrer">
+            ${DOWNLOAD_ICON} Download Mod
+          </a>
+        `;
+
+        grid.appendChild(card);
+      });
+    }
+
+    /* Live search filter */
+    search.addEventListener('input', () => {
+      currentSearch = search.value.trim();
+      renderMods();
+    });
+
+    // Initialize everything
+    renderTabs();
+    renderMods();
+
+    /* ============================================================
+       WEBHOOK / MOD IDEA SUBMISSION
+       ============================================================ */
+    const part1 = "https://discord.com/api/webhooks/";
+    const part2 = "1576279410515124274";
+    const part3 = "gOhyqpA7RlztxrTVWPW6aok261PkSM7HKal5ChXhkmiWw6hkPnoo7lBr5e8lvdkQwp1U";
+    const WEBHOOK_URL = part1 + part2 + "/" + part3;
+
+    const ideaInput = document.getElementById('idea-input');
+    const sendBtn = document.getElementById('send-idea-btn');
+    const statusDiv = document.getElementById('webhook-status');
+
+    sendBtn.addEventListener('click', async () => {
+      const idea = ideaInput.value.trim();
+      
+      if (!idea) {
+        statusDiv.textContent = "Please type an idea first!";
+        statusDiv.style.color = "#ff5c5c";
+        return;
+      }
+
+      sendBtn.disabled = true;
+      sendBtn.textContent = "Sending...";
+      statusDiv.textContent = "";
+      
+      try {
+        // Fetch the Mac.jpg file
+        const imageResponse = await fetch('Mac.jpg');
+        
+        if (!imageResponse.ok) {
+          throw new Error("Could not find Mac.jpg. Is it in the right folder?");
+        }
+        
+        const imageBlob = await imageResponse.blob();
+        const formData = new FormData();
+        
+        formData.append('payload_json', JSON.stringify({
+          content: `**New Mod Idea:**\n> ${idea}`,
+          attachments: [
+            {
+              id: 0,
+              description: "Idea Image",
+              filename: "Mac.jpg"
+            }
+          ]
+        }));
+        
+        formData.append('files[0]', imageBlob, 'Mac.jpg');
+
+        // Send to Discord
+        const response = await fetch(WEBHOOK_URL, {
+          method: 'POST',
+          body: formData
+        });
+
+        if (response.ok) {
+          statusDiv.textContent = "Idea sent successfully! Thank you!";
+          statusDiv.style.color = "#4ade80"; 
+          ideaInput.value = ""; 
+        } else {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(`Discord Error: ${response.status} ${errorData.message || ''}`);
+        }
+      } catch (error) {
+        statusDiv.textContent = `Error: ${error.message || "Failed to fetch"}`;
+        statusDiv.style.color = "#ff5c5c";
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = "Send Idea";
+        
+        setTimeout(() => {
+          if(statusDiv.textContent.includes("Error")) return; 
+          statusDiv.textContent = "";
+        }, 6000);
+      }
+    });
+
   });
 </script>
 </body>
