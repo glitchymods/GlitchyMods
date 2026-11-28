@@ -401,6 +401,64 @@
       display: none;
     }
   }
+
+  /* ----- MR. NAPPP RANDOM EASTER EGG ----- */
+  .nappp-easter-egg {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 9999;
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    max-width: min(440px, calc(100vw - 32px));
+    animation: nappp-pop-in .45s cubic-bezier(.2,.9,.25,1.25) both;
+    filter: drop-shadow(0 8px 24px rgba(0,0,0,.55));
+  }
+  .nappp-easter-egg img {
+    width: clamp(120px, 24vw, 210px);
+    height: auto;
+    max-height: 42vh;
+    object-fit: contain;
+    border-radius: 12px;
+    border: 2px solid rgba(255,255,255,.2);
+  }
+  .nappp-speech {
+    position: relative;
+    margin-bottom: 36px;
+    padding: 14px 18px;
+    color: #171018;
+    background: #fff3dc;
+    border: 2px solid #3b2020;
+    border-radius: 16px 16px 16px 4px;
+    font-weight: 900;
+    font-size: clamp(1rem, 2.5vw, 1.35rem);
+    white-space: nowrap;
+    transform: rotate(-3deg);
+  }
+  .nappp-close {
+    position: absolute;
+    top: -10px;
+    right: -10px;
+    width: 28px;
+    height: 28px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: #24151a;
+    color: #fff;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  @keyframes nappp-pop-in {
+    from { opacity: 0; transform: translate(35px, 25px) scale(.7); }
+    to { opacity: 1; transform: translate(0, 0) scale(1); }
+  }
+  @media (max-width: 480px) {
+    .nappp-easter-egg { right: 12px; bottom: 12px; gap: 8px; }
+    .nappp-speech { margin-bottom: 18px; padding: 10px 12px; }
+  }
+
 </style>
 </head>
 <body>
@@ -649,5 +707,25 @@
 
   });
 </script>
+
+<script>
+  // Mr. Nappp has a 1-in-10 chance to appear on each page load.
+  document.addEventListener('DOMContentLoaded', () => {
+    if (Math.random() >= 0.10) return;
+
+    const egg = document.createElement('div');
+    egg.className = 'nappp-easter-egg';
+    egg.setAttribute('role', 'status');
+    egg.innerHTML = `
+      <img src="mrnappp.png" alt="Mr. Nappp">
+      <div class="nappp-speech">Fuck off</div>
+      <button class="nappp-close" type="button" aria-label="Close easter egg">&times;</button>
+    `;
+
+    egg.querySelector('.nappp-close').addEventListener('click', () => egg.remove());
+    document.body.appendChild(egg);
+  });
+</script>
+
 </body>
 </html>
