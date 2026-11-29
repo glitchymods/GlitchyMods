@@ -16,6 +16,8 @@
     --muted:#b0b0c8;
     --accent:#ff2e88;
     --accent-2:#8b5cf6;
+    --accent-rgb:255,46,136;
+    --bg-shade:linear-gradient(rgba(10, 10, 16, 0.85), rgba(10, 10, 16, 0.85));
     --yellow:#facc15;
   }
 
@@ -103,7 +105,7 @@
   #search::placeholder{color:var(--muted);}
   #search:focus{
     border-color:var(--accent);
-    box-shadow:0 0 0 3px rgba(255,46,136,.12);
+    box-shadow:0 0 0 3px rgba(var(--accent-rgb),.12);
   }
 
   .search-wrap svg{
@@ -153,7 +155,7 @@
     background: linear-gradient(135deg, var(--accent), var(--accent-2));
     color: #fff;
     border-color: transparent;
-    box-shadow: 0 4px 18px rgba(255,46,136,.3);
+    box-shadow: 0 4px 18px rgba(var(--accent-rgb),.3);
   }
 
   /* Grid */
@@ -290,12 +292,12 @@
     border-radius:10px;
     background:linear-gradient(135deg, var(--accent), var(--accent-2));
     transition:filter .2s, transform .1s, box-shadow .2s;
-    box-shadow:0 4px 18px rgba(255,46,136,.22);
+    box-shadow:0 4px 18px rgba(var(--accent-rgb),.22);
   }
 
   .btn:hover{
     filter:brightness(1.12);
-    box-shadow:0 6px 26px rgba(255,46,136,.38);
+    box-shadow:0 6px 26px rgba(var(--accent-rgb),.38);
   }
   .btn:active{transform:scale(.98);}
 
@@ -396,11 +398,19 @@
     word-wrap: break-word;
   }
   
+  .feedback-open { display: none; }
   @media (max-width: 600px) {
-    .feedback-box {
-      display: none;
+    .feedback-box { display: none; left: 12px; right: 12px; bottom: 68px; width: auto; }
+    .feedback-box.open { display: block; }
+    .feedback-box textarea { font-size: 16px; }
+    .feedback-open {
+      display: block; position: fixed; left: 12px; bottom: 16px; z-index: 50;
+      padding: 11px 16px; border: 0; border-radius: 999px;
+      background: var(--accent); color: #fff; font-weight: 700; cursor: pointer;
     }
+    footer { padding-bottom: 90px; }
   }
+  .age-gate p { margin-bottom: 16px; }
 
   /* ----- MR. NAPPP RANDOM EASTER EGG ----- */
   .nappp-easter-egg {
@@ -469,6 +479,29 @@
     .nappp-easter-egg { right: 12px; bottom: 12px; gap: 8px; }
     .nappp-speech { margin-bottom: 48px; padding: 10px 12px; }
   }
+
+
+  /* ----- CUSTOM THEMES ----- */
+  body.has-custom-bg { background-image: var(--bg-shade), var(--custom-bg); }
+  .theme-panel {
+    position: relative; z-index: 1;
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+    gap: 10px; margin: 14px auto 0; padding: 0 20px;
+    font-size: .85rem; color: var(--muted);
+  }
+  .swatch {
+    width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+    border: 2px solid transparent; background: var(--swatch);
+  }
+  .swatch[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 2px var(--swatch); }
+  .theme-btn {
+    padding: 8px 13px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text);
+    font-family: inherit; font-size: .85rem; font-weight: 600; cursor: pointer;
+  }
+  .theme-btn:hover { border-color: var(--accent); }
+  .theme-btn[hidden] { display: none; }
+  #theme-status { flex-basis: 100%; text-align: center; min-height: 16px; }
 
 
   /* ----- THUMBNAIL CENSOR MODE ----- */
@@ -624,6 +657,14 @@
     </button>
   </div>
 
+  <div class="theme-panel">
+    <span>Accent:</span>
+    <div id="swatches" role="group" aria-label="Accent color" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"></div>
+    <button type="button" class="theme-btn" id="bg-upload">Upload background</button>
+    <button type="button" class="theme-btn" id="bg-reset" hidden>Reset background</button>
+    <input type="file" id="bg-file" accept="image/*" hidden>
+    <div id="theme-status" role="status" aria-live="polite"></div>
+  </div>
 
   <main>
     <div class="grid" id="grid"></div>
@@ -657,9 +698,10 @@
     </div>
   </dialog>
 
-  <div class="feedback-box">
+  <button type="button" class="feedback-open" aria-expanded="false" aria-controls="feedback-box">Send an idea</button>
+  <div class="feedback-box" id="feedback-box">
     <h3>Send your ideas on what i should add</h3>
-    <textarea id="idea-input" placeholder="Type your idea here..."></textarea>
+    <textarea id="idea-input" maxlength="1000" placeholder="Type your idea here..."></textarea>
     <button id="send-idea-btn">Send Idea</button>
     <div id="webhook-status"></div>
   </div>
@@ -880,17 +922,11 @@
       const sendReportButton = document.getElementById("report-send");
       const details = reportDetails.value.trim();
 
-      // Keep user-provided text as plain text and prevent Discord mentions.
       const reportPayload = {
-        content: [
-          "**New mod download report**",
-          `**Mod:** ${activeReportMod.name}`,
-          `**Issue:** ${reportReason.value}`,
-          `**Download URL:** ${activeReportMod.url}`,
-          `**Details:** ${details || "Not provided"}`,
-          `**Reported at:** ${new Date().toISOString()}`
-        ].join("\n"),
-        allowed_mentions: { parse: [] }
+        type: "report",
+        mod: activeReportMod.name,
+        reason: reportReason.value,
+        text: details
       };
 
       sendReportButton.disabled = true;
@@ -898,7 +934,7 @@
       reportStatus.textContent = "";
 
       try {
-        const response = await fetch(WEBHOOK_URL, {
+        const response = await fetch(WORKER_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(reportPayload)
@@ -906,7 +942,7 @@
 
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
-          throw new Error(`Discord returned ${response.status}${errorData.message ? `: ${errorData.message}` : ""}`);
+          throw new Error(`Server returned ${response.status}${errorData.message ? `: ${errorData.message}` : ""}`);
         }
 
         reportStatus.textContent = "Report sent successfully. Thank you!";
@@ -928,10 +964,8 @@
     /* ============================================================
        WEBHOOK / MOD IDEA SUBMISSION
        ============================================================ */
-    const part1 = "https://discord.com/api/webhooks/";
-    const part2 = "1576279410515124274";
-    const part3 = "gOhyqpA7RlztxrTVWPW6aok261PkSM7HKal5ChXhkmiWw6hkPnoo7lBr5e8lvdkQwp1U";
-    const WEBHOOK_URL = part1 + part2 + "/" + part3;
+    // Paste your Cloudflare Worker address here (not a Discord webhook).
+    const WORKER_URL = "https://mod-feedback.doge97265.workers.dev";
 
     const ideaInput = document.getElementById('idea-input');
     const sendBtn = document.getElementById('send-idea-btn');
@@ -951,24 +985,10 @@
       statusDiv.textContent = "";
       
       try {
-        const imageResponse = await fetch('Mac.jpg');
-        if (!imageResponse.ok) {
-          throw new Error("Could not find Mac.jpg. Is it in the right folder?");
-        }
-        
-        const imageBlob = await imageResponse.blob();
-        const formData = new FormData();
-        
-        formData.append('payload_json', JSON.stringify({
-          content: `**New Mod Idea:**\n> ${idea}`,
-          attachments: [{ id: 0, description: "Idea Image", filename: "Mac.jpg" }]
-        }));
-        
-        formData.append('files[0]', imageBlob, 'Mac.jpg');
-
-        const response = await fetch(WEBHOOK_URL, {
+        const response = await fetch(WORKER_URL, {
           method: 'POST',
-          body: formData
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'idea', text: idea })
         });
 
         if (response.ok) {
@@ -977,7 +997,7 @@
           ideaInput.value = ""; 
         } else {
           const errorData = await response.json().catch(() => ({}));
-          throw new Error(`Discord Error: ${response.status} ${errorData.message || ''}`);
+          throw new Error(`Error ${response.status} ${errorData.message || ''}`);
         }
       } catch (error) {
         statusDiv.textContent = `Error: ${error.message || "Failed to fetch"}`;
@@ -1014,6 +1034,140 @@
 
     egg.querySelector('.nappp-close').addEventListener('click', () => egg.remove());
     document.body.appendChild(egg);
+  });
+</script>
+
+<script>
+  // Custom themes: accent color and background, saved in this browser only.
+  document.addEventListener('DOMContentLoaded', () => {
+    const THEMES = {
+      Pink:   ['#ff2e88', '#8b5cf6'],
+      Purple: ['#a855f7', '#6366f1'],
+      Red:    ['#ef4444', '#be123c'],
+      Blue:   ['#3b82f6', '#06b6d4'],
+      Green:  ['#16a34a', '#0d9488'],
+      Orange: ['#ea580c', '#dc2626']
+    };
+    const THEME_KEY = 'modSiteAccent';
+    const BG_KEY = 'modSiteBackground';
+    const load = key => { try { return localStorage.getItem(key); } catch (_) { return null; } };
+    const save = (key, value) => { try { localStorage.setItem(key, value); return true; } catch (_) { return false; } };
+
+    const swatches = document.getElementById('swatches');
+    const fileInput = document.getElementById('bg-file');
+    const resetBtn = document.getElementById('bg-reset');
+    const status = document.getElementById('theme-status');
+
+    function applyTheme(name) {
+      if (!Object.hasOwn(THEMES, name)) name = 'Pink';
+      const [a, b] = THEMES[name];
+      const root = document.documentElement.style;
+      root.setProperty('--accent', a);
+      root.setProperty('--accent-2', b);
+      root.setProperty('--accent-rgb', [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16)).join(','));
+      swatches.querySelectorAll('button').forEach(btn =>
+        btn.setAttribute('aria-pressed', String(btn.title === name)));
+    }
+
+    Object.entries(THEMES).forEach(([name, [color]]) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'swatch';
+      btn.title = name;
+      btn.setAttribute('aria-label', name);
+      btn.style.setProperty('--swatch', color);
+      btn.addEventListener('click', () => { applyTheme(name); save(THEME_KEY, name); });
+      swatches.appendChild(btn);
+    });
+    applyTheme(load(THEME_KEY));
+
+    function applyBackground(dataUrl) {
+      document.body.classList.toggle('has-custom-bg', Boolean(dataUrl));
+      if (dataUrl) document.body.style.setProperty('--custom-bg', `url("${dataUrl}")`);
+      else document.body.style.removeProperty('--custom-bg');
+      resetBtn.hidden = !dataUrl;
+    }
+    const savedBg = load(BG_KEY);
+    if (savedBg && savedBg.startsWith('data:image/jpeg;base64,')) applyBackground(savedBg);
+
+    document.getElementById('bg-upload').addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files[0];
+      fileInput.value = '';
+      if (!file) return;
+
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        // Shrink large photos so they fit in browser storage.
+        const scale = Math.min(1, 1920 / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#0a0a10';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+        URL.revokeObjectURL(url);
+        applyBackground(dataUrl);
+        status.textContent = save(BG_KEY, dataUrl)
+          ? 'Background saved on this device.'
+          : 'Background applied, but it could not be saved for next visit.';
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        status.textContent = "Couldn't read that image. Try a JPG or PNG.";
+      };
+      img.src = url;
+    });
+
+    resetBtn.addEventListener('click', () => {
+      try { localStorage.removeItem(BG_KEY); } catch (_) {}
+      applyBackground(null);
+      status.textContent = 'Default background restored.';
+    });
+  });
+</script>
+
+<dialog id="age-gate" class="report-dialog age-gate" aria-labelledby="age-title">
+  <div class="report-dialog-inner">
+    <h2 id="age-title">Are you 18 or older?</h2>
+    <p>This site links to adult content.</p>
+    <div class="report-actions">
+      <button type="button" class="report-cancel" id="age-no">No, leave</button>
+      <button type="button" class="report-copy" id="age-yes">Yes, I'm 18+</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const openBtn = document.querySelector('.feedback-open');
+    openBtn.addEventListener('click', () => {
+      const open = document.getElementById('feedback-box').classList.toggle('open');
+      openBtn.setAttribute('aria-expanded', String(open));
+      openBtn.textContent = open ? 'Close' : 'Send an idea';
+    });
+
+    const gate = document.getElementById('age-gate');
+    let confirmed = false;
+    try { confirmed = localStorage.getItem('modSiteAdult') === 'yes'; } catch (_) {}
+    if (confirmed) return;
+    const page = document.querySelectorAll('body > header, body > main, body > .tabs-container');
+    const blur = on => page.forEach(el => el.style.filter = on ? 'blur(20px)' : '');
+    blur(true);
+    gate.addEventListener('cancel', e => e.preventDefault());
+    gate.addEventListener('close', () => { if (!confirmed) gate.showModal(); });
+    gate.showModal();
+    document.getElementById('age-yes').addEventListener('click', () => {
+      confirmed = true;
+      try { localStorage.setItem('modSiteAdult', 'yes'); } catch (_) {}
+      blur(false);
+      gate.close();
+    });
+    document.getElementById('age-no').addEventListener('click', () => location.replace('https://www.google.com'));
   });
 </script>
 
