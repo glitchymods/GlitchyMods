@@ -823,6 +823,35 @@
       });
     }
 
+    let downloadCounts = {};
+
+    async function loadCounts() {
+      try {
+        const response = await fetch(WORKER_URL);
+        if (!response.ok) return;
+        const counts = await response.json();
+        MODS.forEach(m => { downloadCounts[m.name] = Math.max(counts[m.name] || 0, downloadCounts[m.name] || 0); });
+        renderMods();
+      } catch (_) {} // counts stay hidden if the Worker is unreachable
+    }
+
+    grid.addEventListener('click', (event) => {
+      const link = event.target.closest('a.btn');
+      if (!link) return;
+      const mod = MODS.find(m => m.url === link.getAttribute('href'));
+      if (!mod) return;
+      fetch(WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'download', mod: mod.name }),
+        keepalive: true
+      }).then(response => {
+        if (!response.ok || !(mod.name in downloadCounts)) return;
+        downloadCounts[mod.name]++;
+        renderMods();
+      }).catch(() => {});
+    });
+
     function renderMods(){
       grid.innerHTML = '';
 
@@ -858,6 +887,7 @@
           </div>
           <div class="card-content">
             <div class="author">Made by ${mod.author}</div>
+            ${mod.name in downloadCounts ? `<small>${Number(downloadCounts[mod.name]).toLocaleString()} downloads</small>` : ''}
             <h2>${mod.name}</h2>
             <p>${mod.description}</p>
             <a class="btn" href="${mod.url}" target="_blank" rel="noopener noreferrer">
@@ -880,6 +910,8 @@
 
     renderTabs();
     renderMods();
+    // Runs after WORKER_URL below has been defined.
+    setTimeout(loadCounts, 0);
 
 
     /* ============================================================
