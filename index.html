@@ -726,7 +726,7 @@
         name: "Deltarune Port",
         author: "Glitchy",
         category: "Deltarune",
-        description: "Deltarune port. Download the .zip from Dropbox and extract it.",
+        description: "Deltarune port. Download the .zip and extract it.",
         url: "https://www.dropbox.com/scl/fi/vsmdx2p7spy7v9c239kip/BeatBanger.zip?rlkey=ffzu7sqj12ra5gq2a62o0jb76&st=mvrtpc70&dl=0",
         isNew: true,
         image: "deltarune-port.png"
@@ -772,7 +772,7 @@
         image: "scarlet-lust-10hp.png" 
       }
     ];
-    
+
     const CATEGORIES = ["All", ...new Set(MODS.map(mod => mod.category))];
 
     const grid  = document.getElementById('grid');
@@ -783,7 +783,7 @@
     let currentCategory = "All";
     let currentSearch = "";
 
-    // Censor the two requested thumbnails by default; remember the user's choice.
+    // Censor the requested thumbnails by default; remember the user's choice.
     const CENSOR_STORAGE_KEY = "modSiteCensorMode";
     const CENSORED_MOD_NAMES = new Set(["BeatBanger", "LoveManiac", "LoveManiac: Scarlet Lust"]);
     let censorMode = true;
@@ -844,10 +844,14 @@
       } catch (_) {} // counts stay hidden if the Worker is unreachable
     }
 
+    // Identify the mod by its name, not its URL, so mods that share a
+    // download link still get their own counters.
     grid.addEventListener('click', (event) => {
       const link = event.target.closest('a.btn');
       if (!link) return;
-      const mod = MODS.find(m => m.url === link.getAttribute('href'));
+      const modName = link.dataset.modName;
+      if (!modName) return;
+      const mod = MODS.find(m => m.name === modName);
       if (!mod) return;
       fetch(WORKER_URL, {
         method: 'POST',
@@ -888,6 +892,8 @@
         const card = document.createElement('div');
         card.className = mod.isNew ? 'card highlight' : 'card';
 
+        const safeName = mod.name.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+
         card.innerHTML = `
           ${mod.isNew ? '<div class="badge-new">NEW</div>' : ''}
           <div class="thumbnail-wrap ${censorMode && CENSORED_MOD_NAMES.has(mod.name) ? 'is-censored' : ''}">
@@ -899,10 +905,10 @@
             ${mod.name in downloadCounts ? `<small>${Number(downloadCounts[mod.name]).toLocaleString()} downloads</small>` : ''}
             <h2>${mod.name}</h2>
             <p>${mod.description}</p>
-            <a class="btn" href="${mod.url}" target="_blank" rel="noopener noreferrer">
+            <a class="btn" href="${mod.url}" data-mod-name="${safeName}" target="_blank" rel="noopener noreferrer">
               ${DOWNLOAD_ICON} Download Mod
             </a>
-            <button class="report-btn" type="button" data-report-mod="${mod.name.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">
+            <button class="report-btn" type="button" data-report-mod="${safeName}">
               ⚑ Report broken download
             </button>
           </div>
