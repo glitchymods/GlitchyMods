@@ -30,24 +30,39 @@
     display:flex;
     flex-direction:column;
     overflow-x:hidden;
-    
     background-color: var(--bg);
-    background-image: 
+  }
+
+  /* Background lives on its own fixed layer so it can be censored (blurred)
+     independently from the page content. */
+  body::before{
+    content:'';
+    position:fixed;
+    inset:-60px;              /* overscan so the blur has no visible fringe */
+    z-index:-1;
+    pointer-events:none;
+    background-color: var(--bg);
+    background-image:
       linear-gradient(rgba(10, 10, 16, 0.85), rgba(10, 10, 16, 0.85)),
       url('pc-bg.jpg');
     background-size: cover;
     background-position: center;
-    background-attachment: fixed;
     background-repeat: no-repeat;
+    filter: blur(0);
+    transition: filter .35s ease;
   }
 
   @media (max-width: 768px) {
-    body {
-      background-image: 
+    body::before {
+      background-image:
         linear-gradient(rgba(10, 10, 16, 0.85), rgba(10, 10, 16, 0.85)),
         url('phone-bg.jpg');
-      background-attachment: scroll; 
     }
+  }
+
+  /* Censor mode blurs the page background along with the thumbnails. */
+  body.censor-on::before{
+    filter: blur(26px);
   }
 
   header{
@@ -482,7 +497,7 @@
 
 
   /* ----- CUSTOM THEMES ----- */
-  body.has-custom-bg { background-image: var(--bg-shade), var(--custom-bg); }
+  body.has-custom-bg::before { background-image: var(--bg-shade), var(--custom-bg); }
   .theme-panel {
     position: relative; z-index: 1;
     display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
@@ -807,6 +822,8 @@
     function updateCensorToggle() {
       censorToggle.setAttribute("aria-pressed", String(censorMode));
       censorLabel.textContent = `Censor mode: ${censorMode ? "ON" : "OFF"}`;
+      // Blur the page background too while censor mode is active.
+      document.body.classList.toggle("censor-on", censorMode);
     }
 
     censorToggle.addEventListener("click", () => {
