@@ -782,7 +782,7 @@
       }
     ];
 
-    const CATEGORIES = ["All", ...new Set(MODS.map(mod => mod.category))];
+    const CATEGORIES = ["All", "Most Popular", ...new Set(MODS.map(mod => mod.category))];
 
     const grid  = document.getElementById('grid');
     const empty = document.getElementById('empty');
@@ -885,7 +885,12 @@
       grid.innerHTML = '';
 
       let filtered = MODS;
-      if (currentCategory !== "All") {
+      if (currentCategory === "Most Popular") {
+        // Sort by download count, highest first. Mods without a count go last.
+        filtered = [...MODS].sort((a, b) =>
+          (downloadCounts[b.name] || 0) - (downloadCounts[a.name] || 0)
+        );
+      } else if (currentCategory !== "All") {
         filtered = filtered.filter(m => m.category === currentCategory);
       }
 
