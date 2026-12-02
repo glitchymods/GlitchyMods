@@ -841,7 +841,14 @@
       });
     }
 
-    let downloadCounts = {};
+    // Baseline download counts, shown even before (or without) the Worker
+    // replying. If the Worker reports a higher number, that one wins.
+    const BASE_DOWNLOADS = {
+      "LoveManiac": 2118,
+      "LoveManiac: Scarlet Lust": 204
+    };
+
+    let downloadCounts = { ...BASE_DOWNLOADS };
 
     async function loadCounts() {
       try {
