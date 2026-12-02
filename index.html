@@ -671,11 +671,11 @@
 </head>
 <body>
 
-  <!-- Desktop animated background (WebM). Hidden on mobile and when a custom background is set. -->
+  <!-- Desktop animated background (WebM). Hidden on mobile and when a custom background is set.
+       The video source is set via JavaScript as a Blob URL so looping never re-fetches
+       from the network — that's what makes the loop seamless. -->
   <div class="bg-video-wrap" aria-hidden="true">
-    <video autoplay muted loop playsinline preload="auto" poster="pc-bg.jpg">
-      <source src="steamvideo.webm" type="video/webm">
-    </video>
+    <video id="bg-video" autoplay muted loop playsinline preload="auto" poster="pc-bg.jpg"></video>
   </div>
 
   <header>
@@ -1239,6 +1239,53 @@
       applyBackground(null);
       status.textContent = 'Default background restored.';
     });
+  });
+</script>
+
+<script>
+  // ---------- SEAMLESS LOOPING BACKGROUND VIDEO ----------
+  // Two problems cause the visible "lag" at loop time in browsers:
+  //   1. The browser re-fetches / re-buffers the file when it wraps around.
+  //   2. It pauses for 1-2 frames while handing control back to the start.
+  //
+  // Fix: load the video once as a Blob URL (in-memory, no network on loop),
+  // then reset currentTime ~5 frames before the end so the browser never
+  // hits the "end of media" pause in the first place.
+  document.addEventListener('DOMContentLoaded', () => {
+    // Only matters on desktop where the video is actually visible.
+    if (window.matchMedia('(max-width: 768px), (prefers-reduced-motion: reduce)').matches) return;
+
+    const video = document.getElementById('bg-video');
+    if (!video) return;
+
+    const SRC = 'steamvideo.webm';
+
+    const startPlayback = (src) => {
+      video.src = src;
+      video.load();
+      const p = video.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    };
+
+    // Load as a Blob URL so the loop never re-fetches from the network.
+    fetch(SRC)
+      .then(res => res.ok ? res.blob() : Promise.reject(new Error('HTTP ' + res.status)))
+      .then(blob => startPlayback(URL.createObjectURL(blob)))
+      .catch(() => startPlayback(SRC)); // fallback if blob load fails
+
+    // Watchdog: restart a few frames early. rAF gives ~16ms precision,
+    // the 80ms margin means we always catch it before the pause kicks in.
+    const check = () => {
+      const d = video.duration;
+      if (d && isFinite(d) && d > 0.25) {
+        const margin = Math.min(0.08, d * 0.1); // never more than 10% of the clip
+        if (video.currentTime >= d - margin) {
+          video.currentTime = 0;
+        }
+      }
+      requestAnimationFrame(check);
+    };
+    requestAnimationFrame(check);
   });
 </script>
 
