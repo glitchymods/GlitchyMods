@@ -1244,13 +1244,18 @@
 
 <script>
   // ---------- SEAMLESS LOOPING BACKGROUND VIDEO ----------
-  // Two problems cause the visible "lag" at loop time in browsers:
-  //   1. The browser re-fetches / re-buffers the file when it wraps around.
-  //   2. It pauses for 1-2 frames while handing control back to the start.
+  // Problems that cause visible lag / "tiny buffer" stutter:
+  //   1. Browser re-fetches / re-buffers the file on native loop.
+  //   2. Hitting the true end-of-media causes a 1-2 frame pause.
+  //   3. Seeking too close to the end (tiny margin) on short clips or
+  //      under-buffered videos produces a hitch.
   //
-  // Fix: load the video once as a Blob URL (in-memory, no network on loop),
-  // then reset currentTime ~5 frames before the end so the browser never
-  // hits the "end of media" pause in the first place.
+  // Fix:
+  //   - Load once as a Blob URL (stays in memory, no network on loop)
+  //   - Wait until the video is fully buffered (canplaythrough)
+  //   - Use a larger adaptive pre-roll margin so we never seek into
+  //     an under-buffered region
+  //   - Keep the native loop attribute as a safety net
   document.addEventListener('DOMContentLoaded', () => {
     // Only matters on desktop where the video is actually visible.
     if (window.matchMedia('(max-width: 768px), (prefers-reduced-motion: reduce)').matches) return;
@@ -1259,12 +1264,62 @@
     if (!video) return;
 
     const SRC = 'steamvideo.webm';
+    let watchdogStarted = false;
+
+    const startWatchdog = () => {
+      if (watchdogStarted) return;
+      watchdogStarted = true;
+
+      const check = () => {
+        const d = video.duration;
+        if (d && isFinite(d) && d > 0.4) {
+          // Adaptive margin: at least 180 ms, up to 12 % of the clip,
+          // but never more than 400 ms. This keeps a healthy buffer
+          // ahead of the seek point even on short videos.
+          const margin = Math.min(0.4, Math.max(0.18, d * 0.12));
+          if (video.currentTime >= d - margin) {
+            // Only seek if we are actually near the end (avoids
+            // fighting the browser while it is still buffering).
+            try {
+              video.currentTime = 0.001; // tiny offset avoids some decoder edge cases at exactly 0
+            } catch (_) {}
+          }
+        }
+        requestAnimationFrame(check);
+      };
+      requestAnimationFrame(check);
+    };
 
     const startPlayback = (src) => {
+      video.loop = true;          // safety net
+      video.preload = 'auto';
       video.src = src;
       video.load();
-      const p = video.play();
-      if (p && typeof p.catch === 'function') p.catch(() => {});
+
+      // Prefer waiting until the whole clip is buffered before
+      // starting the aggressive seek-loop. This eliminates the
+      // "tiny buffer" stutter on the first few loops.
+      const onReady = () => {
+        video.removeEventListener('canplaythrough', onReady);
+        const p = video.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+        startWatchdog();
+      };
+
+      // If the video is already ready (cached), fire immediately.
+      if (video.readyState >= 4) {
+        onReady();
+      } else {
+        video.addEventListener('canplaythrough', onReady, { once: true });
+        // Fallback in case canplaythrough never fires (some browsers)
+        setTimeout(() => {
+          if (!watchdogStarted) {
+            const p = video.play();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+            startWatchdog();
+          }
+        }, 2500);
+      }
     };
 
     // Load as a Blob URL so the loop never re-fetches from the network.
@@ -1272,20 +1327,6 @@
       .then(res => res.ok ? res.blob() : Promise.reject(new Error('HTTP ' + res.status)))
       .then(blob => startPlayback(URL.createObjectURL(blob)))
       .catch(() => startPlayback(SRC)); // fallback if blob load fails
-
-    // Watchdog: restart a few frames early. rAF gives ~16ms precision,
-    // the 80ms margin means we always catch it before the pause kicks in.
-    const check = () => {
-      const d = video.duration;
-      if (d && isFinite(d) && d > 0.25) {
-        const margin = Math.min(0.08, d * 0.1); // never more than 10% of the clip
-        if (video.currentTime >= d - margin) {
-          video.currentTime = 0;
-        }
-      }
-      requestAnimationFrame(check);
-    };
-    requestAnimationFrame(check);
   });
 </script>
 
