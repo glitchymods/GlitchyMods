@@ -50,7 +50,7 @@
     }
   }
 
-  /* ----- ANIMATED PC BACKGROUND (WEBM, seamless dual-buffer loop) ----- */
+  /* ----- ANIMATED PC BACKGROUND (WEBM) ----- */
   .bg-video-wrap{
     position: fixed;
     inset: 0;
@@ -60,17 +60,12 @@
     background: transparent;
   }
   .bg-video-wrap video{
-    position: absolute;
-    inset: 0;
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
     object-position: center;
-    opacity: 0;
-    transition: opacity .4s linear;
-    will-change: opacity;
   }
-  .bg-video-wrap video.is-visible{ opacity: 1; }
   /* Dark tint so the cards stay readable over the video */
   .bg-video-wrap::after{
     content: "";
@@ -676,13 +671,11 @@
 </head>
 <body>
 
-  <!-- Desktop animated background (WebM). Two stacked <video> elements share the
-       same in-memory Blob URL and crossfade near the end of each clip, so the
-       browser never hits the "end of media" pause. This is the only reliable
-       way to get a truly seamless loop in browsers. -->
+  <!-- Desktop animated background (WebM). Hidden on mobile and when a custom background is set.
+       The video source is set via JavaScript as a Blob URL so looping never re-fetches
+       from the network — that's what makes the loop seamless. -->
   <div class="bg-video-wrap" aria-hidden="true">
-    <video id="bg-video-a" class="is-visible" autoplay muted playsinline preload="auto" poster="pc-bg.jpg"></video>
-    <video id="bg-video-b" muted playsinline preload="auto" poster="pc-bg.jpg"></video>
+    <video id="bg-video" autoplay muted loop playsinline preload="auto" poster="pc-bg.jpg"></video>
   </div>
 
   <header>
@@ -1250,103 +1243,49 @@
 </script>
 
 <script>
-  // ---------- SEAMLESS LOOPING BACKGROUND VIDEO (DOUBLE BUFFER) ----------
-  // Why the previous approach still had a hitch: seeking currentTime back to 0
-  // even on a fully-buffered Blob can make the decoder flush and display a
-  // blank/last frame for a frame or two. Browsers pause briefly at "end of
-  // media" no matter how the file is loaded.
+  // ---------- SEAMLESS LOOPING BACKGROUND VIDEO ----------
+  // Two problems cause the visible "lag" at loop time in browsers:
+  //   1. The browser re-fetches / re-buffers the file when it wraps around.
+  //   2. It pauses for 1-2 frames while handing control back to the start.
   //
-  // The reliable fix used by video-heavy sites: two identical <video> elements
-  // stacked on top of each other. Only one is visible at a time. A few frames
-  // before the visible one ends, the hidden one starts from frame 0 and the
-  // two crossfade. The browser is never asked to loop anything — one video is
-  // always mid-playback — so there's no gap, no black frame, no stutter.
+  // Fix: load the video once as a Blob URL (in-memory, no network on loop),
+  // then reset currentTime ~5 frames before the end so the browser never
+  // hits the "end of media" pause in the first place.
   document.addEventListener('DOMContentLoaded', () => {
-    // Only needed on desktop where the video is actually visible.
+    // Only matters on desktop where the video is actually visible.
     if (window.matchMedia('(max-width: 768px), (prefers-reduced-motion: reduce)').matches) return;
 
-    const wrap = document.querySelector('.bg-video-wrap');
-    if (!wrap) return;
-
-    const [videoA, videoB] = wrap.querySelectorAll('video');
-    if (!videoA || !videoB) return;
+    const video = document.getElementById('bg-video');
+    if (!video) return;
 
     const SRC = 'steamvideo.webm';
-    const FADE_MS = 400;       // must match the CSS opacity transition
-    const MARGIN = 0.5;        // seconds before end to begin the crossfade
 
-    let active = videoA;
-    let standby = videoB;
-    let swapping = false;
-
-    // Load the file once as a Blob URL and share it between both elements.
-    // No network traffic on loop, no re-buffering.
-    const attach = (src) => {
-      [videoA, videoB].forEach(v => {
-        v.loop = false;        // we control looping manually
-        v.muted = true;
-        v.src = src;
-        v.load();
-      });
-      const p = videoA.play();
-      if (p && p.catch) p.catch(() => {});
+    const startPlayback = (src) => {
+      video.src = src;
+      video.load();
+      const p = video.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
     };
 
+    // Load as a Blob URL so the loop never re-fetches from the network.
     fetch(SRC)
-      .then(r => r.ok ? r.blob() : Promise.reject(new Error('HTTP ' + r.status)))
-      .then(blob => attach(URL.createObjectURL(blob)))
-      .catch(() => attach(SRC)); // direct src fallback (e.g. opened via file://)
+      .then(res => res.ok ? res.blob() : Promise.reject(new Error('HTTP ' + res.status)))
+      .then(blob => startPlayback(URL.createObjectURL(blob)))
+      .catch(() => startPlayback(SRC)); // fallback if blob load fails
 
-    // Perform one crossfade: start the hidden video from the first frame,
-    // fade it in while fading the current one out.
-    const swap = () => {
-      if (swapping) return;
-      if (!active.duration || !isFinite(active.duration) || active.duration < MARGIN * 2) return;
-
-      swapping = true;
-      const prev = active;
-
-      try { standby.currentTime = 0; } catch (_) {}
-      const p = standby.play();
-      if (p && p.catch) p.catch(() => {});
-
-      standby.classList.add('is-visible');
-      prev.classList.remove('is-visible');
-
-      active = standby;
-      standby = prev;
-
-      // After the fade, park the old video at frame 0 so it's ready next time.
-      setTimeout(() => {
-        try { prev.pause(); prev.currentTime = 0; } catch (_) {}
-        swapping = false;
-      }, FADE_MS + 60);
-    };
-
-    // Watchdog: start the crossfade MARGIN seconds before the visible clip
-    // ends. rAF gives frame-level precision, so the fade always begins before
-    // the browser would reach "ended".
-    const tick = () => {
-      if (!swapping && active.duration && isFinite(active.duration)) {
-        if (active.duration <= MARGIN * 2) {
-          // Very short clip: manual crossfade won't fit, fall back to native loop.
-          [videoA, videoB].forEach(v => { v.loop = true; });
-        } else if (active.currentTime >= active.duration - MARGIN) {
-          swap();
+    // Watchdog: restart a few frames early. rAF gives ~16ms precision,
+    // the 80ms margin means we always catch it before the pause kicks in.
+    const check = () => {
+      const d = video.duration;
+      if (d && isFinite(d) && d > 0.25) {
+        const margin = Math.min(0.08, d * 0.1); // never more than 10% of the clip
+        if (video.currentTime >= d - margin) {
+          video.currentTime = 0;
         }
       }
-      requestAnimationFrame(tick);
+      requestAnimationFrame(check);
     };
-    requestAnimationFrame(tick);
-
-    // Safety net: if rAF was throttled (background tab) and the clip ended,
-    // swap immediately when we come back into view.
-    [videoA, videoB].forEach(v => {
-      v.addEventListener('ended', () => { if (v === active) swap(); });
-    });
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && active.ended) swap();
-    });
+    requestAnimationFrame(check);
   });
 </script>
 
