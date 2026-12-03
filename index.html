@@ -667,9 +667,66 @@
   .report-cancel { color: var(--text); background: #29293a; }
   #report-status { min-height: 18px; margin: 10px 0 0; text-align: center; font-size: .8rem; color: #4ade80; }
 
+
+  /* ----- INTRO ANIMATION (plays once on page load) ----- */
+  .intro-overlay{
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+    overflow: hidden;
+    transition: opacity .8s ease, visibility .8s ease;
+  }
+  .intro-overlay video{
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+  .intro-overlay.is-hiding{
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .intro-skip{
+    position: absolute;
+    right: 22px;
+    bottom: 22px;
+    padding: 10px 20px;
+    border: 1px solid rgba(255,255,255,.35);
+    border-radius: 999px;
+    background: rgba(0,0,0,.5);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    font-family: inherit;
+    font-size: .85rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    cursor: pointer;
+    transition: background .2s, border-color .2s, transform .1s;
+  }
+  .intro-skip:hover{ background: rgba(var(--accent-rgb),.85); border-color: transparent; }
+  .intro-skip:active{ transform: scale(.97); }
+  body.intro-active{ overflow: hidden; }
+
 </style>
 </head>
 <body>
+
+  <!-- ===== INTRO ANIMATION (fullscreen, ~9 seconds) =====
+       Drop "intro.webm" (or intro.mp4) next to index.html.
+       It is muted so autoplay is never blocked by the browser. -->
+  <div class="intro-overlay" id="intro-overlay">
+    <video id="intro-video" autoplay muted loop playsinline preload="auto">
+      <source src="intro.webm" type="video/webm">
+      <source src="intro.mp4" type="video/mp4">
+    </video>
+    <button type="button" class="intro-skip" id="intro-skip">Skip intro</button>
+  </div>
 
   <!-- Desktop animated background (WebM). Hidden on mobile and when a custom background is set.
        The video source is set via JavaScript as a Blob URL so looping never re-fetches
@@ -1243,7 +1300,7 @@
 </script>
 
 <script>
-  // ---------- SEAMLESS LOOPING BACKGROUND VIDEO (RANDOM PICK) ----------
+  // ---------- SEAMLESS LOOPING BACKGROUND VIDEO ----------
   // Two problems cause the visible "lag" at loop time in browsers:
   //   1. The browser re-fetches / re-buffers the file when it wraps around.
   //   2. It pauses for 1-2 frames while handing control back to the start.
@@ -1251,11 +1308,6 @@
   // Fix: load the video once as a Blob URL (in-memory, no network on loop),
   // then reset currentTime ~5 frames before the end so the browser never
   // hits the "end of media" pause in the first place.
-  //
-  // Each page load picks ONE background at random. Add more entries to the
-  // list below (each needs its own .webm file in the same folder) and they
-  // all get an equal share of the rolls. Give an entry a "weight" to make it
-  // appear more or less often than the others.
   document.addEventListener('DOMContentLoaded', () => {
     // Only matters on desktop where the video is actually visible.
     if (window.matchMedia('(max-width: 768px), (prefers-reduced-motion: reduce)').matches) return;
@@ -1263,25 +1315,7 @@
     const video = document.getElementById('bg-video');
     if (!video) return;
 
-    const BACKGROUND_VIDEOS = [
-      { src: 'steamvideo.webm',  poster: 'pc-bg.jpg', weight: 1 },
-      { src: 'steamvideo2.webm', poster: 'pc-bg.jpg', weight: 1 }  // <-- your new video
-    ];
-
-    // Weighted random pick (missing weight = 1).
-    function pickBackground(list) {
-      const total = list.reduce((sum, v) => sum + (v.weight ?? 1), 0);
-      let roll = Math.random() * total;
-      for (const entry of list) {
-        roll -= (entry.weight ?? 1);
-        if (roll < 0) return entry;
-      }
-      return list[list.length - 1];
-    }
-
-    const chosen = pickBackground(BACKGROUND_VIDEOS);
-    if (chosen.poster) video.poster = chosen.poster;
-    const SRC = chosen.src;
+    const SRC = 'steamvideo.webm';
 
     const startPlayback = (src) => {
       video.src = src;
@@ -1312,6 +1346,46 @@
   });
 </script>
 
+<script>
+  /* ============================================================
+     INTRO ANIMATION
+     Fullscreen intro clip, then the site is revealed after 9s.
+     Ends early if the clip errors out or the visitor skips it.
+     ============================================================ */
+  (function () {
+    const INTRO_MS = 9000;
+    const overlay = document.getElementById('intro-overlay');
+    const video = document.getElementById('intro-video');
+    const skip = document.getElementById('intro-skip');
+    if (!overlay) return;
+
+    let finished = false;
+    document.body.classList.add('intro-active');
+    window.__introActive = true;
+
+    // Muted autoplay always works; the loop keeps the animation running
+    // for the full 9s even if the clip itself is shorter.
+    const playing = video.play();
+    if (playing && typeof playing.catch === 'function') playing.catch(() => {});
+
+    function finish() {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      overlay.classList.add('is-hiding');
+      document.body.classList.remove('intro-active');
+      window.__introActive = false;
+      setTimeout(() => overlay.remove(), 900);
+      window.dispatchEvent(new Event('intro:done'));
+    }
+
+    const timer = setTimeout(finish, INTRO_MS);
+    skip.addEventListener('click', finish);
+    // If the clip can't load, don't trap anyone behind a black screen.
+    video.addEventListener('error', finish);
+  })();
+</script>
+
 <dialog id="age-gate" class="report-dialog age-gate" aria-labelledby="age-title">
   <div class="report-dialog-inner">
     <h2 id="age-title">Are you 18 or older?</h2>
@@ -1332,23 +1406,29 @@
       openBtn.textContent = open ? 'Close' : 'Send an idea';
     });
 
-    const gate = document.getElementById('age-gate');
-    let confirmed = false;
-    try { confirmed = localStorage.getItem('modSiteAdult') === 'yes'; } catch (_) {}
-    if (confirmed) return;
-    const page = document.querySelectorAll('body > header, body > main, body > .tabs-container');
-    const blur = on => page.forEach(el => el.style.filter = on ? 'blur(20px)' : '');
-    blur(true);
-    gate.addEventListener('cancel', e => e.preventDefault());
-    gate.addEventListener('close', () => { if (!confirmed) gate.showModal(); });
-    gate.showModal();
-    document.getElementById('age-yes').addEventListener('click', () => {
-      confirmed = true;
-      try { localStorage.setItem('modSiteAdult', 'yes'); } catch (_) {}
-      blur(false);
-      gate.close();
-    });
-    document.getElementById('age-no').addEventListener('click', () => location.replace('https://www.google.com'));
+    function openGate() {
+      const gate = document.getElementById('age-gate');
+      let confirmed = false;
+      try { confirmed = localStorage.getItem('modSiteAdult') === 'yes'; } catch (_) {}
+      if (confirmed) return;
+      const page = document.querySelectorAll('body > header, body > main, body > .tabs-container');
+      const blur = on => page.forEach(el => el.style.filter = on ? 'blur(20px)' : '');
+      blur(true);
+      gate.addEventListener('cancel', e => e.preventDefault());
+      gate.addEventListener('close', () => { if (!confirmed) gate.showModal(); });
+      gate.showModal();
+      document.getElementById('age-yes').addEventListener('click', () => {
+        confirmed = true;
+        try { localStorage.setItem('modSiteAdult', 'yes'); } catch (_) {}
+        blur(false);
+        gate.close();
+      });
+      document.getElementById('age-no').addEventListener('click', () => location.replace('https://www.google.com'));
+    }
+
+    // Wait for the intro to finish so the age modal doesn't pop up over it.
+    if (window.__introActive) window.addEventListener('intro:done', openGate, { once: true });
+    else openGate();
   });
 </script>
 
