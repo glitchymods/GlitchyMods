@@ -723,7 +723,7 @@
        blocks audio autoplay, the clip starts silently and unmutes itself
        on the visitor's very first click / tap / key / scroll. -->
   <div class="intro-overlay" id="intro-overlay">
-    <video id="intro-video" autoplay loop playsinline preload="auto">
+    <video id="intro-video" autoplay playsinline preload="auto">
       <source src="intro.webm" type="video/webm">
       <source src="intro.mp4" type="video/mp4">
     </video>
@@ -1350,57 +1350,37 @@
 
 <script>
   /* ============================================================
-     INTRO ANIMATION (sound on, no button)
-     Plays with audio if the browser allows it. If audio autoplay is
-     blocked, the clip starts muted and unmutes by itself on the very
-     first interaction (click, tap, key, scroll, wheel) — no UI shown.
+     INTRO ANIMATION
+     Try audible autoplay first. If the browser blocks it, fall back
+     to muted autoplay; browser policy cannot be bypassed by a page.
      ============================================================ */
   (function () {
     const INTRO_MS = 9000;
     const overlay = document.getElementById('intro-overlay');
     const video = document.getElementById('intro-video');
     const skip = document.getElementById('intro-skip');
-    if (!overlay) return;
+    if (!overlay || !video || !skip) return;
 
     let finished = false;
     document.body.classList.add('intro-active');
     window.__introActive = true;
 
-    const EVENTS = ['pointerdown', 'click', 'keydown', 'touchstart', 'scroll', 'wheel'];
-
-    function unmuteNow() {
-      video.muted = false;
-      video.volume = 1;
-      video.play().catch(() => {});
-      EVENTS.forEach(ev => window.removeEventListener(ev, unmuteNow, true));
-    }
-
-    // Try the loud version first.
     video.muted = false;
     video.volume = 1;
-
-    const attempt = video.play();
-    if (attempt && typeof attempt.catch === 'function') {
-      attempt.catch(() => {
-        // Audio autoplay was blocked. Keep the animation running silently
-        // and grab the sound back on the first thing the visitor does.
-        video.muted = true;
-        video.play().catch(() => {});
-        EVENTS.forEach(ev =>
-          window.addEventListener(ev, unmuteNow, { once: true, capture: true, passive: true })
-        );
-      });
-    }
+    video.play().catch(() => {
+      video.muted = true;
+      video.play().catch(finish);
+    });
 
     function finish() {
       if (finished) return;
       finished = true;
       clearTimeout(timer);
-      video.muted = true;              // silence the intro once the site shows
+      video.pause();
+      video.muted = true;
       overlay.classList.add('is-hiding');
       document.body.classList.remove('intro-active');
       window.__introActive = false;
-      EVENTS.forEach(ev => window.removeEventListener(ev, unmuteNow, true));
       setTimeout(() => overlay.remove(), 900);
       window.dispatchEvent(new Event('intro:done'));
     }
