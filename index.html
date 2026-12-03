@@ -1243,7 +1243,7 @@
 </script>
 
 <script>
-  // ---------- SEAMLESS LOOPING BACKGROUND VIDEO ----------
+  // ---------- SEAMLESS LOOPING BACKGROUND VIDEO (RANDOM PICK) ----------
   // Two problems cause the visible "lag" at loop time in browsers:
   //   1. The browser re-fetches / re-buffers the file when it wraps around.
   //   2. It pauses for 1-2 frames while handing control back to the start.
@@ -1251,6 +1251,11 @@
   // Fix: load the video once as a Blob URL (in-memory, no network on loop),
   // then reset currentTime ~5 frames before the end so the browser never
   // hits the "end of media" pause in the first place.
+  //
+  // Each page load picks ONE background at random. Add more entries to the
+  // list below (each needs its own .webm file in the same folder) and they
+  // all get an equal share of the rolls. Give an entry a "weight" to make it
+  // appear more or less often than the others.
   document.addEventListener('DOMContentLoaded', () => {
     // Only matters on desktop where the video is actually visible.
     if (window.matchMedia('(max-width: 768px), (prefers-reduced-motion: reduce)').matches) return;
@@ -1258,7 +1263,25 @@
     const video = document.getElementById('bg-video');
     if (!video) return;
 
-    const SRC = 'steamvideo.webm';
+    const BACKGROUND_VIDEOS = [
+      { src: 'steamvideo.webm',  poster: 'pc-bg.jpg', weight: 1 },
+      { src: 'steamvideo2.webm', poster: 'pc-bg.jpg', weight: 1 }  // <-- your new video
+    ];
+
+    // Weighted random pick (missing weight = 1).
+    function pickBackground(list) {
+      const total = list.reduce((sum, v) => sum + (v.weight ?? 1), 0);
+      let roll = Math.random() * total;
+      for (const entry of list) {
+        roll -= (entry.weight ?? 1);
+        if (roll < 0) return entry;
+      }
+      return list[list.length - 1];
+    }
+
+    const chosen = pickBackground(BACKGROUND_VIDEOS);
+    if (chosen.poster) video.poster = chosen.poster;
+    const SRC = chosen.src;
 
     const startPlayback = (src) => {
       video.src = src;
