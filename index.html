@@ -1317,7 +1317,23 @@
     const video = document.getElementById('bg-video');
     if (!video) return;
 
-    const SRC = 'steamvideo.webm';
+    // Put all background videos next to index.html using these exact filenames.
+    // One is selected at random on each page load. If a file is missing, the
+    // loader tries the remaining videos in a randomized order.
+    const SOURCES = [
+      'steamvideo.webm',
+      'steamvideo2.webm',
+      'steamvideo3.webm',
+      'steamvideo4.webm',
+      'steamvideo5.webm',
+      'steamvideo6.webm'
+    ];
+
+    const shuffledSources = [...SOURCES];
+    for (let i = shuffledSources.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffledSources[i], shuffledSources[j]] = [shuffledSources[j], shuffledSources[i]];
+    }
 
     const startPlayback = (src) => {
       video.src = src;
@@ -1326,11 +1342,26 @@
       if (p && typeof p.catch === 'function') p.catch(() => {});
     };
 
-    // Load as a Blob URL so the loop never re-fetches from the network.
-    fetch(SRC)
-      .then(res => res.ok ? res.blob() : Promise.reject(new Error('HTTP ' + res.status)))
-      .then(blob => startPlayback(URL.createObjectURL(blob)))
-      .catch(() => startPlayback(SRC)); // fallback if blob load fails
+    // Load the chosen file as a Blob URL so looping does not re-fetch it.
+    const loadRandomBackground = async () => {
+      for (const src of shuffledSources) {
+        try {
+          const res = await fetch(src);
+          if (!res.ok) throw new Error('HTTP ' + res.status + ' for ' + src);
+          const blob = await res.blob();
+          if (!blob.size) throw new Error('Empty background video: ' + src);
+          startPlayback(URL.createObjectURL(blob));
+          return;
+        } catch (error) {
+          console.warn('Could not load background video ' + src + '; trying another.', error);
+        }
+      }
+
+      // Last-resort fallback: let the browser try the original file directly.
+      startPlayback(SOURCES[0]);
+    };
+
+    loadRandomBackground();
 
     // Watchdog: restart a few frames early. rAF gives ~16ms precision,
     // the 80ms margin means we always catch it before the pause kicks in.
