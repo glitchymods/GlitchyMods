@@ -717,11 +717,13 @@
 </head>
 <body>
 
-  <!-- ===== INTRO ANIMATION (fullscreen, ~9 seconds) =====
+  <!-- ===== INTRO ANIMATION (fullscreen, ~9 seconds, with sound) =====
        Drop "intro.webm" (or intro.mp4) next to index.html.
-       It is muted so autoplay is never blocked by the browser. -->
+       The script tries to play it with audio immediately. If the browser
+       blocks audio autoplay, the clip starts silently and unmutes itself
+       on the visitor's very first click / tap / key / scroll. -->
   <div class="intro-overlay" id="intro-overlay">
-    <video id="intro-video" autoplay muted loop playsinline preload="auto">
+    <video id="intro-video" autoplay loop playsinline preload="auto">
       <source src="intro.webm" type="video/webm">
       <source src="intro.mp4" type="video/mp4">
     </video>
@@ -1348,9 +1350,10 @@
 
 <script>
   /* ============================================================
-     INTRO ANIMATION
-     Fullscreen intro clip, then the site is revealed after 9s.
-     Ends early if the clip errors out or the visitor skips it.
+     INTRO ANIMATION (sound on, no button)
+     Plays with audio if the browser allows it. If audio autoplay is
+     blocked, the clip starts muted and unmutes by itself on the very
+     first interaction (click, tap, key, scroll, wheel) — no UI shown.
      ============================================================ */
   (function () {
     const INTRO_MS = 9000;
@@ -1363,25 +1366,47 @@
     document.body.classList.add('intro-active');
     window.__introActive = true;
 
-    // Muted autoplay always works; the loop keeps the animation running
-    // for the full 9s even if the clip itself is shorter.
-    const playing = video.play();
-    if (playing && typeof playing.catch === 'function') playing.catch(() => {});
+    const EVENTS = ['pointerdown', 'click', 'keydown', 'touchstart', 'scroll', 'wheel'];
+
+    function unmuteNow() {
+      video.muted = false;
+      video.volume = 1;
+      video.play().catch(() => {});
+      EVENTS.forEach(ev => window.removeEventListener(ev, unmuteNow, true));
+    }
+
+    // Try the loud version first.
+    video.muted = false;
+    video.volume = 1;
+
+    const attempt = video.play();
+    if (attempt && typeof attempt.catch === 'function') {
+      attempt.catch(() => {
+        // Audio autoplay was blocked. Keep the animation running silently
+        // and grab the sound back on the first thing the visitor does.
+        video.muted = true;
+        video.play().catch(() => {});
+        EVENTS.forEach(ev =>
+          window.addEventListener(ev, unmuteNow, { once: true, capture: true, passive: true })
+        );
+      });
+    }
 
     function finish() {
       if (finished) return;
       finished = true;
       clearTimeout(timer);
+      video.muted = true;              // silence the intro once the site shows
       overlay.classList.add('is-hiding');
       document.body.classList.remove('intro-active');
       window.__introActive = false;
+      EVENTS.forEach(ev => window.removeEventListener(ev, unmuteNow, true));
       setTimeout(() => overlay.remove(), 900);
       window.dispatchEvent(new Event('intro:done'));
     }
 
     const timer = setTimeout(finish, INTRO_MS);
     skip.addEventListener('click', finish);
-    // If the clip can't load, don't trap anyone behind a black screen.
     video.addEventListener('error', finish);
   })();
 </script>
