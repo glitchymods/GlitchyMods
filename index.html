@@ -713,6 +713,38 @@
   .intro-skip:active{ transform: scale(.97); }
   body.intro-active{ overflow: hidden; }
 
+
+  /* ----- BACKGROUND MUSIC TOGGLE ----- */
+  .music-toggle {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 9998;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    color: var(--text);
+    background: var(--card);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: border-color .2s, background .2s, transform .1s;
+  }
+  .music-toggle:hover { border-color: var(--accent); background: var(--card-hover); }
+  .music-toggle:active { transform: scale(.95); }
+  .music-toggle svg { width: 20px; height: 20px; }
+  .music-toggle .icon-off { display: none; }
+  .music-toggle[aria-pressed="false"] .icon-on { display: none; }
+  .music-toggle[aria-pressed="false"] .icon-off { display: block; }
+
+  @media (max-width: 480px) {
+    .music-toggle { width: 40px; height: 40px; top: 12px; right: 12px; }
+  }
+
 </style>
 </head>
 <body>
@@ -729,6 +761,27 @@
     </video>
     <button type="button" class="intro-skip" id="intro-skip">Skip intro</button>
   </div>
+
+  <!-- Background music: starts once the intro finishes, loops forever -->
+  <audio id="bg-music" loop preload="auto">
+    <source src="bg-music.mp3" type="audio/mpeg">
+  </audio>
+
+  <button type="button" class="music-toggle" id="music-toggle" aria-pressed="true"
+          aria-label="Mute background music" title="Mute background music">
+    <svg class="icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+    </svg>
+    <svg class="icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <line x1="23" y1="9" x2="17" y2="15"></line>
+      <line x1="17" y1="9" x2="23" y2="15"></line>
+    </svg>
+  </button>
 
   <!-- Desktop animated background (WebM). Hidden on mobile and when a custom background is set.
        The video source is set via JavaScript as a Blob URL so looping never re-fetches
@@ -1465,6 +1518,103 @@
     // Wait for the intro to finish so the age modal doesn't pop up over it.
     if (window.__introActive) window.addEventListener('intro:done', openGate, { once: true });
     else openGate();
+  });
+</script>
+
+<script>
+  /* ============================================================
+     BACKGROUND MUSIC
+     - Starts only after the intro animation has finished
+     - Loops forever
+     - Tries to play with sound; if the browser blocks autoplay,
+       resumes on the user's first click / tap / keypress
+     - Remembers the mute state in localStorage
+     ============================================================ */
+  document.addEventListener('DOMContentLoaded', () => {
+    const MUSIC_KEY = 'modSiteMusicOn';
+    const TARGET_VOLUME = 0.4;
+
+    const audio = document.getElementById('bg-music');
+    const btn = document.getElementById('music-toggle');
+    if (!audio || !btn) return;
+
+    let musicOn = true;
+    try {
+      const saved = localStorage.getItem(MUSIC_KEY);
+      if (saved !== null) musicOn = saved === 'true';
+    } catch (_) {}
+
+    // Hide the toggle if the file is missing / can't be decoded.
+    audio.addEventListener('error', () => { btn.style.display = 'none'; });
+
+    function updateUI() {
+      btn.setAttribute('aria-pressed', String(musicOn));
+      const label = musicOn ? 'Mute background music' : 'Play background music';
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+    }
+
+    function fadeTo(target, duration = 800) {
+      const startVol = audio.volume;
+      const start = performance.now();
+      function step(now) {
+        const t = Math.min(1, (now - start) / duration);
+        audio.volume = startVol + (target - startVol) * t;
+        if (t < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    function attachGestureFallback() {
+      // Autoplay was blocked – wait for the first real user gesture.
+      const resume = () => {
+        window.removeEventListener('pointerdown', resume);
+        window.removeEventListener('keydown', resume);
+        window.removeEventListener('touchstart', resume);
+        if (musicOn) startMusic();
+      };
+      window.addEventListener('pointerdown', resume);
+      window.addEventListener('keydown', resume);
+      window.addEventListener('touchstart', resume);
+    }
+
+    function startMusic() {
+      if (!musicOn) return;
+      audio.volume = 0;
+      const p = audio.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => fadeTo(TARGET_VOLUME, 1200)).catch(attachGestureFallback);
+      } else {
+        fadeTo(TARGET_VOLUME, 1200);
+      }
+    }
+
+    function stopMusic() { audio.pause(); }
+
+    btn.addEventListener('click', () => {
+      musicOn = !musicOn;
+      try { localStorage.setItem(MUSIC_KEY, String(musicOn)); } catch (_) {}
+      updateUI();
+      if (musicOn) startMusic(); else stopMusic();
+    });
+
+    updateUI();
+
+    // Wait for the intro to finish, with a safety net in case the
+    // 'intro:done' event never fires for any reason.
+    let started = false;
+    const startOnce = () => {
+      if (started) return;
+      started = true;
+      startMusic();
+    };
+
+    if (window.__introActive) {
+      window.addEventListener('intro:done', startOnce, { once: true });
+      setTimeout(startOnce, 12000); // 3s after INTRO_MS = 9000ms
+    } else {
+      startOnce();
+    }
   });
 </script>
 
