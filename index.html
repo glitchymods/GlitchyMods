@@ -934,6 +934,24 @@
         description: "Scarlet Lust with the 10 HP difficulty variant.",
         url: "https://susplayr.itch.io/lovemaniac-scarlet-lust-mod-10-hp",
         image: "scarlet-lust-10hp.png" 
+      },
+      {
+        name: "Braindance",
+        author: "Glitchy",
+        category: "Braindance",
+        description: "Braindance mod. Download it from the official itch.io page.",
+        url: "https://not-sfw.itch.io/braindance",
+        isNew: true,
+        image: "braindance.png"
+      },
+      {
+        name: "The Fallen Princess",
+        author: "Glitchy",
+        category: "The Fallen Princess",
+        description: "The Fallen Princess mod. Download it from the official itch.io page.",
+        url: "https://not-sfw.itch.io/the-fallen-princess",
+        isNew: true,
+        image: "fallen-princess.png"
       }
     ];
 
@@ -949,7 +967,10 @@
 
     // Censor the requested thumbnails by default; remember the user's choice.
     const CENSOR_STORAGE_KEY = "modSiteCensorMode";
-    const CENSORED_MOD_NAMES = new Set(["BeatBanger", "LoveManiac", "LoveManiac: Scarlet Lust"]);
+    const CENSORED_MOD_NAMES = new Set([
+      "BeatBanger", "LoveManiac", "LoveManiac: Scarlet Lust",
+      "Braindance", "The Fallen Princess"
+    ]);
     let censorMode = true;
     try {
       const savedCensorMode = localStorage.getItem(CENSOR_STORAGE_KEY);
