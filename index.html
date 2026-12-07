@@ -714,22 +714,34 @@
   body.intro-active{ overflow: hidden; }
 
 
-  /* ----- BACKGROUND MUSIC TOGGLE ----- */
-  .music-toggle {
+  /* ----- BACKGROUND MUSIC PLAYER (mute button + song picker) ----- */
+  .music-player {
     position: fixed;
     top: 16px;
     right: 16px;
     z-index: 9998;
-    width: 44px;
-    height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px 6px 6px;
+    background: var(--card);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    box-shadow: 0 8px 32px rgba(0,0,0,.35);
+  }
+
+  .music-toggle {
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 0;
     color: var(--text);
-    background: var(--card);
-    backdrop-filter: blur(8px);
-    border: 1px solid var(--border);
+    background: transparent;
+    border: 1px solid transparent;
     border-radius: 50%;
     cursor: pointer;
     transition: border-color .2s, background .2s, transform .1s;
@@ -741,8 +753,37 @@
   .music-toggle[aria-pressed="false"] .icon-on { display: none; }
   .music-toggle[aria-pressed="false"] .icon-off { display: block; }
 
+  .track-select {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 175px;
+    padding: 9px 30px 9px 13px;
+    color: var(--text);
+    background-color: rgba(0,0,0,.35);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b0b0c8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 11px center;
+    background-size: 12px 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: .8rem;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+    transition: border-color .2s, background-color .2s;
+  }
+  .track-select:hover,
+  .track-select:focus { border-color: var(--accent); }
+  .track-select option { background: #14141f; color: var(--text); }
+  .track-select option:disabled { color: #6b6b85; }
+
   @media (max-width: 480px) {
-    .music-toggle { width: 40px; height: 40px; top: 12px; right: 12px; }
+    .music-player { top: 12px; right: 12px; gap: 6px; padding: 5px 6px 5px 5px; }
+    .music-toggle { width: 36px; height: 36px; }
+    .track-select { max-width: 122px; font-size: .74rem; padding: 8px 26px 8px 10px; }
   }
 
 </style>
@@ -762,26 +803,30 @@
     <button type="button" class="intro-skip" id="intro-skip">Skip intro</button>
   </div>
 
-  <!-- Background music: starts once the intro finishes, loops forever -->
-  <audio id="bg-music" loop preload="auto">
-    <source src="bg-music.mp3" type="audio/mpeg">
-  </audio>
+  <!-- Background music: starts once the intro finishes, loops forever.
+       The <source> is set by JavaScript from the TRACKS playlist so the
+       song picker can swap it. -->
+  <audio id="bg-music" loop preload="auto"></audio>
 
-  <button type="button" class="music-toggle" id="music-toggle" aria-pressed="true"
-          aria-label="Mute background music" title="Mute background music">
-    <svg class="icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-    </svg>
-    <svg class="icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-      <line x1="23" y1="9" x2="17" y2="15"></line>
-      <line x1="17" y1="9" x2="23" y2="15"></line>
-    </svg>
-  </button>
+  <div class="music-player" id="music-player">
+    <button type="button" class="music-toggle" id="music-toggle" aria-pressed="true"
+            aria-label="Mute background music" title="Mute background music">
+      <svg class="icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+      </svg>
+      <svg class="icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <line x1="23" y1="9" x2="17" y2="15"></line>
+        <line x1="17" y1="9" x2="23" y2="15"></line>
+      </svg>
+    </button>
+    <select id="track-select" class="track-select" aria-label="Choose a song"
+            title="Choose a song"></select>
+  </div>
 
   <!-- Desktop animated background (WebM). Hidden on mobile and when a custom background is set.
        The video source is set via JavaScript as a Blob URL so looping never re-fetches
@@ -1513,35 +1558,76 @@
 
 <script>
   /* ============================================================
-     BACKGROUND MUSIC
+     BACKGROUND MUSIC + SONG PICKER
      - Starts only after the intro animation has finished
-     - Loops forever
+     - Loops the chosen song forever
+     - The dropdown lets the visitor pick which song plays
      - Tries to play with sound; if the browser blocks autoplay,
        resumes on the user's first click / tap / keypress
-     - Remembers the mute state in localStorage
+     - Remembers the mute state AND chosen song in localStorage
      ============================================================ */
   document.addEventListener('DOMContentLoaded', () => {
     const MUSIC_KEY = 'modSiteMusicOn';
+    const TRACK_KEY = 'modSiteTrack';
     const TARGET_VOLUME = 0.4;
 
-    const audio = document.getElementById('bg-music');
-    const btn = document.getElementById('music-toggle');
-    if (!audio || !btn) return;
+    /* ---------- PLAYLIST ----------
+       Drop the audio files next to index.html and list them here.
+       Add as many entries as you like — the dropdown builds itself.
+       Current filenames: bg-music.mp3, bg-music2.mp3, bg-music3.mp3,
+                          bg-music4.mp3, bg-music5.mp3               */
+    const TRACKS = [
+      { title: "Main Theme", src: "bg-music.mp3"  },
+      { title: "Neon Drift", src: "bg-music2.mp3" },
+      { title: "Midnight",   src: "bg-music3.mp3" },
+      { title: "Glitch",     src: "bg-music4.mp3" },
+      { title: "Afterhours", src: "bg-music5.mp3" }
+    ];
 
+    const audio  = document.getElementById('bg-music');
+    const btn    = document.getElementById('music-toggle');
+    const select = document.getElementById('track-select');
+    const player = document.getElementById('music-player');
+    if (!audio || !btn || !select || !player) return;
+
+    /* ---------- RESTORE SAVED STATE ---------- */
     let musicOn = true;
     try {
       const saved = localStorage.getItem(MUSIC_KEY);
       if (saved !== null) musicOn = saved === 'true';
     } catch (_) {}
 
-    // Hide the toggle if the file is missing / can't be decoded.
-    audio.addEventListener('error', () => { btn.style.display = 'none'; });
+    let trackIndex = 0;
+    try {
+      const savedTrack = parseInt(localStorage.getItem(TRACK_KEY), 10);
+      if (Number.isInteger(savedTrack) && savedTrack >= 0 && savedTrack < TRACKS.length) {
+        trackIndex = savedTrack;
+      }
+    } catch (_) {}
+
+    let playbackUnlocked = false; // becomes true once the intro is done / user interacts
+    let errorHops = 0;
+
+    /* ---------- BUILD THE DROPDOWN ---------- */
+    TRACKS.forEach((track, i) => {
+      const option = document.createElement('option');
+      option.value = String(i);
+      option.textContent = track.title;
+      select.appendChild(option);
+    });
 
     function updateUI() {
       btn.setAttribute('aria-pressed', String(musicOn));
       const label = musicOn ? 'Mute background music' : 'Play background music';
       btn.title = label;
       btn.setAttribute('aria-label', label);
+    }
+
+    function remember() {
+      try {
+        localStorage.setItem(MUSIC_KEY, String(musicOn));
+        localStorage.setItem(TRACK_KEY, String(trackIndex));
+      } catch (_) {}
     }
 
     function fadeTo(target, duration = 800) {
@@ -1556,11 +1642,12 @@
     }
 
     function attachGestureFallback() {
-      // Autoplay was blocked – wait for the first real user gesture.
+      // Autoplay was blocked — wait for the first real user gesture.
       const resume = () => {
         window.removeEventListener('pointerdown', resume);
         window.removeEventListener('keydown', resume);
         window.removeEventListener('touchstart', resume);
+        playbackUnlocked = true;
         if (musicOn) startMusic();
       };
       window.addEventListener('pointerdown', resume);
@@ -1569,7 +1656,8 @@
     }
 
     function startMusic() {
-      if (!musicOn) return;
+      if (!musicOn || !playbackUnlocked) return;
+      if (!audio.paused) return;
       audio.volume = 0;
       const p = audio.play();
       if (p && typeof p.then === 'function') {
@@ -1581,27 +1669,70 @@
 
     function stopMusic() { audio.pause(); }
 
+    function selectTrack(index, autoplay) {
+      if (index < 0 || index >= TRACKS.length) return;
+      trackIndex = index;
+      select.value = String(index);
+      audio.src = TRACKS[index].src;
+      audio.load();
+      remember();
+      if (autoplay) startMusic();
+    }
+
+    function findNextPlayable(from) {
+      for (let step = 1; step <= TRACKS.length; step++) {
+        const i = (from + step) % TRACKS.length;
+        const opt = select.querySelector(`option[value="${i}"]`);
+        if (opt && !opt.disabled) return i;
+      }
+      return -1;
+    }
+
+    /* ---------- MISSING / BROKEN FILE HANDLING ---------- */
+    audio.addEventListener('error', () => {
+      const option = select.querySelector(`option[value="${trackIndex}"]`);
+      if (option && !option.disabled) {
+        option.disabled = true;
+        option.textContent = `${option.textContent} (unavailable)`;
+      }
+
+      const next = findNextPlayable(trackIndex);
+      if (next === -1) { player.style.display = 'none'; return; }
+      if (errorHops++ >= TRACKS.length) return;
+      selectTrack(next, true);
+    });
+
+    /* ---------- CONTROLS ---------- */
     btn.addEventListener('click', () => {
       musicOn = !musicOn;
-      try { localStorage.setItem(MUSIC_KEY, String(musicOn)); } catch (_) {}
+      playbackUnlocked = true;
+      remember();
       updateUI();
       if (musicOn) startMusic(); else stopMusic();
     });
 
-    updateUI();
+    select.addEventListener('change', () => {
+      const index = parseInt(select.value, 10);
+      if (!Number.isInteger(index)) return;
+      playbackUnlocked = true;
+      selectTrack(index, true);
+    });
 
-    // Wait for the intro to finish, with a safety net in case the
-    // 'intro:done' event never fires for any reason.
+    /* ---------- INIT ---------- */
+    updateUI();
+    selectTrack(trackIndex, false); // load the saved song, but wait for the intro
+
     let started = false;
     const startOnce = () => {
       if (started) return;
       started = true;
+      playbackUnlocked = true;
       startMusic();
     };
 
     if (window.__introActive) {
       window.addEventListener('intro:done', startOnce, { once: true });
-      setTimeout(startOnce, 12000); // 3s after INTRO_MS = 9000ms
+      setTimeout(startOnce, 12000); // safety net, 3s after the 9s intro
     } else {
       startOnce();
     }
