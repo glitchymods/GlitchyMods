@@ -906,12 +906,21 @@
       },
       {
         name: "Geometry Dash Mobile",
-        author: "Exloader", // <--- Changed strictly for Geometry Dash
+        author: "Exloader",
         category: "Geometry Dash",
         description: "Geometry Dash mobile APK. Download and install to play.",
         url: "https://www.dropbox.com/scl/fi/w96sh2kqqfjnsfgf29aig/Geometry_Dash.apk?rlkey=7zo5febgc6gk0arz6vcxj2tew&st=l6b97z43&dl=0",
         isNew: true,
         image: "geometry-dash.png"
+      },
+      {
+        name: "Tentacle Locker",
+        author: "Glitchy",
+        category: "Tentacle Locker",
+        description: "Tentacle Locker mod. Download the .zip and extract it.",
+        url: "https://www.dropbox.com/scl/fi/a9w7bqhkrt7mxguegylxs/Tentacle-Locker.zip?rlkey=tiy29h7juug037zzrs7hdl01o&st=v7u9g2dv&dl=0",
+        isNew: true,
+        image: "bg-tentacle-locker.png"
       },
       {
         name: "Cheese It 2",
@@ -955,7 +964,7 @@
       }
     ];
 
-    const CATEGORIES = ["All", "Most Popular", ...new Set(MODS.map(mod => mod.category))];
+    const CATEGORIES = ["All", ...new Set(MODS.map(mod => mod.category))];
 
     const grid  = document.getElementById('grid');
     const empty = document.getElementById('empty');
@@ -969,7 +978,7 @@
     const CENSOR_STORAGE_KEY = "modSiteCensorMode";
     const CENSORED_MOD_NAMES = new Set([
       "BeatBanger", "LoveManiac", "LoveManiac: Scarlet Lust",
-      "Braindance", "The Fallen Princess"
+      "Braindance", "The Fallen Princess", "Tentacle Locker"
     ]);
     let censorMode = true;
     try {
@@ -1017,56 +1026,11 @@
       });
     }
 
-    // Baseline download counts, shown even before (or without) the Worker
-    // replying. If the Worker reports a higher number, that one wins.
-    const BASE_DOWNLOADS = {
-      "LoveManiac": 2118,
-      "LoveManiac: Scarlet Lust": 204
-    };
-
-    let downloadCounts = { ...BASE_DOWNLOADS };
-
-    async function loadCounts() {
-      try {
-        const response = await fetch(WORKER_URL);
-        if (!response.ok) return;
-        const counts = await response.json();
-        MODS.forEach(m => { downloadCounts[m.name] = Math.max(counts[m.name] || 0, downloadCounts[m.name] || 0); });
-        renderMods();
-      } catch (_) {} // counts stay hidden if the Worker is unreachable
-    }
-
-    // Identify the mod by its name, not its URL, so mods that share a
-    // download link still get their own counters.
-    grid.addEventListener('click', (event) => {
-      const link = event.target.closest('a.btn');
-      if (!link) return;
-      const modName = link.dataset.modName;
-      if (!modName) return;
-      const mod = MODS.find(m => m.name === modName);
-      if (!mod) return;
-      fetch(WORKER_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'download', mod: mod.name }),
-        keepalive: true
-      }).then(response => {
-        if (!response.ok || !(mod.name in downloadCounts)) return;
-        downloadCounts[mod.name]++;
-        renderMods();
-      }).catch(() => {});
-    });
-
     function renderMods(){
       grid.innerHTML = '';
 
       let filtered = MODS;
-      if (currentCategory === "Most Popular") {
-        // Sort by download count, highest first. Mods without a count go last.
-        filtered = [...MODS].sort((a, b) =>
-          (downloadCounts[b.name] || 0) - (downloadCounts[a.name] || 0)
-        );
-      } else if (currentCategory !== "All") {
+      if (currentCategory !== "All") {
         filtered = filtered.filter(m => m.category === currentCategory);
       }
 
@@ -1099,7 +1063,6 @@
           </div>
           <div class="card-content">
             <div class="author">Made by ${mod.author}</div>
-            ${mod.name in downloadCounts ? `<small>${Number(downloadCounts[mod.name]).toLocaleString()} downloads</small>` : ''}
             <h2>${mod.name}</h2>
             <p>${mod.description}</p>
             <a class="btn" href="${mod.url}" data-mod-name="${safeName}" target="_blank" rel="noopener noreferrer">
@@ -1122,14 +1085,10 @@
 
     renderTabs();
     renderMods();
-    // Runs after WORKER_URL below has been defined.
-    setTimeout(loadCounts, 0);
 
 
     /* ============================================================
        BROKEN DOWNLOAD REPORTING
-       Reports are prepared locally and copied for the visitor to send.
-       No visitor data is silently transmitted to a third party.
        ============================================================ */
     const reportDialog = document.getElementById("report-dialog");
     const reportModName = document.getElementById("report-mod-name");
