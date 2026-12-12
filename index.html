@@ -1,4 +1,4 @@
-<!-- CACHE BUSTER v3 -->
+<!-- CACHE BUSTER v4 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -866,6 +866,47 @@
   .md-about{margin:0 12px 16px; padding:14px 16px; border-radius:12px; background:rgba(255,255,255,.04);}
   .md-about h3{font-size:1rem; margin-bottom:8px;}
   .md-about p{color:var(--muted); font-size:.92rem; line-height:1.65;}
+  
+  /* Takedown Button Styles */
+  .md-takedown-wrap {
+    padding: 0 12px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .md-takedown-btn {
+    padding: 6px 12px;
+    font-size: 0.75rem;
+    border-radius: 6px;
+    background: rgba(255,255,255,.04);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .md-takedown-btn:hover {
+    color: var(--text);
+    border-color: var(--accent);
+  }
+  .md-takedown-msg {
+    display: none;
+    font-size: 0.85rem;
+    color: #4ade80;
+    background: rgba(255,255,255,.04);
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    line-height: 1.5;
+    animation: md-fade 0.2s ease;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .md-takedown-msg.show {
+    display: block;
+  }
+
   body.md-open{overflow:hidden;}
   @media (max-width:640px){
     .md-overlay{padding:0;}
@@ -995,6 +1036,15 @@
         <h3>About</h3>
         <p id="md-desc"></p>
       </div>
+      
+      <!-- New Takedown Request Button -->
+      <div class="md-takedown-wrap">
+        <button type="button" class="md-takedown-btn" id="md-takedown-btn">Creator? Click here</button>
+        <div class="md-takedown-msg" id="md-takedown-msg">
+          Hello if you are the creator of the game and want this taken down you can text me through discord. Have a nice day :)
+        </div>
+      </div>
+
     </div>
   </div>
 
@@ -1398,8 +1448,18 @@
     const mdPrev = document.getElementById('md-prev');
     const mdNext = document.getElementById('md-next');
     const mdCopy = document.getElementById('md-copy');
+    
+    // Takedown element variables
+    const mdTakedownBtn = document.getElementById('md-takedown-btn');
+    const mdTakedownMsg = document.getElementById('md-takedown-msg');
+    
     let mdIndex = -1;
     let mdLastFocus = null;
+
+    // Takedown button toggle event
+    mdTakedownBtn.addEventListener('click', () => {
+      mdTakedownMsg.classList.toggle('show');
+    });
 
     function esc(s){
       return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -1427,6 +1487,9 @@
       mdCopy.textContent = 'Copy link';
       mdPrev.disabled = i === 0;
       mdNext.disabled = i === currentList.length - 1;
+      
+      // Reset the takedown message visibility when switching mods
+      mdTakedownMsg.classList.remove('show');
     }
 
     function openModal(i){
