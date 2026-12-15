@@ -916,6 +916,7 @@
     border:1px solid rgba(250,204,21,.35);
   }
   .md-expiry{margin:12px 0 0;}
+  .expiry[hidden]{display:none;}
 
   body.md-open{overflow:hidden;}
   @media (max-width:640px){
@@ -1538,7 +1539,7 @@
       mdDesc.textContent = mod.description;
       const mdExpiry = document.getElementById('md-expiry');
       if (mod.expires) { mdExpiry.dataset.expires = mod.expires; mdExpiry.hidden = false; tickExpiry(); }
-      else { delete mdExpiry.dataset.expires; mdExpiry.hidden = true; }
+      else { delete mdExpiry.dataset.expires; mdExpiry.textContent = ''; mdExpiry.hidden = true; }
       mdCopy.textContent = 'Copy link';
       mdPrev.disabled = i === 0;
       mdNext.disabled = i === currentList.length - 1;
