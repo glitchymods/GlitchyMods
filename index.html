@@ -907,6 +907,16 @@
     display: block;
   }
 
+  /* Countdown for expiring mods */
+  .expiry{
+    display:inline-block; align-self:flex-start;
+    margin:-8px 0 18px; padding:6px 11px; border-radius:8px;
+    font-size:.82rem; font-weight:700; font-variant-numeric:tabular-nums;
+    color:var(--yellow); background:rgba(250,204,21,.1);
+    border:1px solid rgba(250,204,21,.35);
+  }
+  .md-expiry{margin:12px 0 0;}
+
   body.md-open{overflow:hidden;}
   @media (max-width:640px){
     .md-overlay{padding:0;}
@@ -1035,6 +1045,7 @@
       <div class="md-about">
         <h3>About</h3>
         <p id="md-desc"></p>
+        <div class="expiry md-expiry" id="md-expiry" hidden></div>
       </div>
       
       <!-- New Takedown Request Button -->
@@ -1084,7 +1095,7 @@
     /* ============================================================
        MOD LIST 
        ============================================================ */
-    const MODS = [
+    const ALL_MODS = [
       {
         name: "Drunken Goddess Reflux Mod V2",
         author: "Glitchy",
@@ -1092,6 +1103,8 @@
         description: "You guys earned it... THIS WILL BE HERE ONLY FOR 2-3 DAYS",
         url: "https://www.dropbox.com/scl/fi/teh7vrns8fdq18h4yatml/Drunken-Goddess-Reflux.zip?rlkey=ydswdgjz10upb0xp5zbgi0m4m&st=ba364whq&dl=0",
         isNew: true,
+        // Auto-removes itself at 2026-12-16 15:55 (Istanbul time).
+        expires: "2026-12-16T15:55:00+03:00",
         image: "83ede52881245470cf2161866a3b8f9e.gif"
       },
       {
@@ -1237,6 +1250,9 @@
       }
     ];
 
+    // Hide any mod whose "expires" time has passed (checked on every page load).
+    const MODS = ALL_MODS.filter(m => !m.expires || Date.now() < new Date(m.expires).getTime());
+
     const CATEGORIES = ["All", ...new Set(MODS.map(mod => mod.category))];
 
     const grid  = document.getElementById('grid');
@@ -1344,6 +1360,7 @@
             <div class="author">Made by ${mod.author}</div>
             <h2>${mod.name}</h2>
             <p>${mod.description}</p>
+            ${mod.expires ? `<div class="expiry" data-expires="${mod.expires}"></div>` : ''}
             <a class="btn" href="${mod.url}" data-mod-name="${safeName}" target="_blank" rel="noopener noreferrer">
               ${DOWNLOAD_ICON} Download Mod
             </a>
@@ -1364,6 +1381,32 @@
 
     renderTabs();
     renderMods();
+
+    // Live countdown + auto-removal for mods with an "expires" time.
+    function formatLeft(ms) {
+      const t = Math.max(0, Math.floor(ms / 1000));
+      const d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600),
+            m = Math.floor(t % 3600 / 60), sec = t % 60;
+      return (d ? d + 'd ' : '') + (d || h ? h + 'h ' : '') + m + 'm ' + String(sec).padStart(2, '0') + 's';
+    }
+    function tickExpiry() {
+      let removed = false;
+      for (let i = MODS.length - 1; i >= 0; i--) {
+        if (MODS[i].expires && Date.now() >= new Date(MODS[i].expires).getTime()) {
+          MODS.splice(i, 1);
+          removed = true;
+        }
+      }
+      if (removed) {
+        if (mdOverlay.classList.contains('open')) closeModal();
+        renderMods();
+      }
+      document.querySelectorAll('.expiry[data-expires]').forEach(el => {
+        el.textContent = '\u23F3 Removed in ' + formatLeft(new Date(el.dataset.expires).getTime() - Date.now());
+      });
+    }
+    tickExpiry();
+    setInterval(tickExpiry, 1000);
 
 
     /* ============================================================
@@ -1493,6 +1536,9 @@
       mdDownload.href = mod.url;
       mdDownload.innerHTML = DOWNLOAD_ICON + ' Download Mod';
       mdDesc.textContent = mod.description;
+      const mdExpiry = document.getElementById('md-expiry');
+      if (mod.expires) { mdExpiry.dataset.expires = mod.expires; mdExpiry.hidden = false; tickExpiry(); }
+      else { delete mdExpiry.dataset.expires; mdExpiry.hidden = true; }
       mdCopy.textContent = 'Copy link';
       mdPrev.disabled = i === 0;
       mdNext.disabled = i === currentList.length - 1;
