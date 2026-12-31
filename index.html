@@ -944,6 +944,10 @@
     .md-nav{width:30px; height:48px;}
     .md-nav svg{width:20px; height:20px;}
   }
+.ad-slot{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:calc(100% - 40px);max-width:728px;min-height:90px;margin:18px auto 0;overflow:hidden;text-align:center;color:var(--muted);background:var(--card);border:2px dashed var(--accent);border-radius:12px;font-weight:700;line-height:1.5}
+.ad-slot span{padding:14px}
+.ad-slot img{width:100%;height:100%;object-fit:contain}
+@media (min-width:1500px){.ad-slot{position:fixed;z-index:40;right:16px;top:50%;transform:translateY(-50%);width:160px;height:min(600px,calc(100vh - 180px));margin:0}}
 </style>
 </head>
 <body>
@@ -1015,6 +1019,24 @@
     <input type="file" id="bg-file" accept="image/*" hidden>
     <div id="theme-status" role="status" aria-live="polite"></div>
   </div>
+
+  <aside class="ad-slot" id="ad-slot" aria-label="Advertisement">
+    <span>Your game/product ad could be here ;)</span>
+  </aside>
+  <script>
+    // PUT YOUR AD HERE. Leave image empty to show the placeholder.
+    const MY_AD = { image: "", link: "", alt: "Advertisement" };
+    if (MY_AD.image) {
+      const img = new Image();
+      img.src = MY_AD.image;
+      img.alt = MY_AD.alt;
+      const box = document.createElement(MY_AD.link ? 'a' : 'div');
+      if (MY_AD.link) { box.href = MY_AD.link; box.target = '_blank'; box.rel = 'noopener sponsored'; }
+      box.style.cssText = 'width:100%;height:100%';
+      box.appendChild(img);
+      document.getElementById('ad-slot').replaceChildren(box);
+    }
+  </script>
 
   <main>
     <div class="grid" id="grid"></div>
@@ -1139,7 +1161,7 @@
         author: "Glitchy",
         category: "Beat Banger",
         description: "BeatBanger mod package. Download the .zip and extract it.",
-        url: "", // TODO: paste real download URL
+        url: "https://www.dropbox.com/scl/fi/ms6avjza8h0g3eorh8c01/BeatBanger.zip?rlkey=16itydtgm0n3utulag45uxe7m&st=ooqvaxzo&dl=0",
         isNew: true,
         image: "beatbanger.jpg"
       },
@@ -1921,7 +1943,7 @@
       let confirmed = false;
       try { confirmed = localStorage.getItem('modSiteAdult') === 'yes'; } catch (_) {}
       if (confirmed) return;
-      const page = document.querySelectorAll('body > header, body > main, body > .tabs-container');
+      const page = document.querySelectorAll('body > header, body > main, body > .tabs-container, body > .ad-slot');
       const blur = on => page.forEach(el => el.style.filter = on ? 'blur(20px)' : '');
       blur(true);
       gate.addEventListener('cancel', e => e.preventDefault());
