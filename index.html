@@ -1138,70 +1138,79 @@
     /* ============================================================
        MOD LIST 
        ============================================================ */
-    const ALL_MODS = [
-      {
-        name: "Drunken Goddess Reflux Mod V2",
-        author: "Glitchy",
-        category: "Pukey Goddess",
-        description: "You guys earned it... THIS WILL BE HERE ONLY FOR 2-3 DAYS",
-        url: "", // No download URL provided
-        isNew: true,
-        expires: "2026-12-16T15:55:00+03:00",
-        image: "83ede52881245470cf2161866a3b8f9e.gif"
-      },
-      {
-        name: "BeatBanger",
-        author: "Glitchy",
-        category: "Beat Banger",
-        description: "BeatBanger mod package. Download the .zip and extract it.",
-        url: "https://www.dropbox.com/scl/fi/ms6avjza8h0g3eorh8c01/BeatBanger.zip?rlkey=16itydtgm0n3utulag45uxe7m&st=ooqvaxzo&dl=0",
-        isNew: true,
-        image: "beatbanger.jpg"
-      },
-      {
-        name: "LoveManiac",
-        author: "Glitchy",
-        category: "LoveManiac",
-        description: "The original LoveManiac mod.",
-        url: "https://notbuttershot.itch.io/lovemaniac-mod",
-        isNew: true,
-        image: "lovemaniac.png"
-      },
-      {
-        name: "LoveManiac: Scarlet Lust",
-        author: "Glitchy",
-        category: "LoveManiac",
-        description: "Scarlet Lust expansion for LoveManiac.",
-        url: "https://notbuttershot.itch.io/lovemaniac-scarlet-lust-mod",
-        isNew: true,
-        image: "scarlet-lust.png"
-      },
-      {
-        name: "ADULTTALE MOD",
-        author: "Glitchy",
-        category: "Adulttale",
-        description: "This is an gallery unlocker for Adulttale 0.29.3",
-        url: "https://not-sfw.itch.io/adulttale",
-        isNew: true,
-        image: "gif-adult.gif"
-      },
-      {
-        name: "LoveManiac Mod Loader",
-        author: "Glitchy",
-        category: "LoveManiac",
-        description: "Required loader used to install and run LoveManiac mods.",
-        url: "https://not-sfw.itch.io/love",
-        image: "lovemaniac-loader.png"
-      },
-      {
-        name: "LoveManiac: Scarlet Lust — 10 HP",
-        author: "susplayr",
-        category: "LoveManiac",
-        description: "Scarlet Lust with the 10 HP difficulty variant.",
-        url: "https://susplayr.itch.io/lovemaniac-scarlet-lust-mod-10-hp",
-        image: "scarlet-lust-10hp.png"
-      }
-    ];
+const ALL_MODS = [
+  {
+    name: "Drunken Goddess Reflux Mod V2",
+    author: "Glitchy",
+    category: "Pukey Goddess",
+    description: "You guys earned it... THIS WILL BE HERE ONLY FOR 2-3 DAYS",
+    url: "", // No download URL provided
+    isNew: true,
+    expires: "2026-12-16T15:55:00+03:00",
+    image: "83ede52881245470cf2161866a3b8f9e.gif"
+  },
+  {
+    name: "Drunken Goddess Reflux Mod",
+    author: "Glitchy",
+    category: "Pukey Goddess",
+    description: "!DISCLAIMER THIS IS ONLY A MOD MENU NOTHING ELSE I WONT SHARE THE ACTUAL GAME FILES SINCE I DONT WANT THE DEVS LOSING COSTUMERS!",
+    url: "", // No download URL provided
+    isNew: true,
+    image: "bg-PUKEY_GODDESS_SHOT_TRICKv2.png"
+  },
+  {
+    name: "BeatBanger",
+    author: "Glitchy",
+    category: "Beat Banger",
+    description: "BeatBanger mod package. Download the .zip and extract it.",
+    url: "https://www.dropbox.com/scl/fi/ms6avjza8h0g3eorh8c01/BeatBanger.zip?rlkey=16itydtgm0n3utulag45uxe7m&st=ooqvaxzo&dl=0",
+    isNew: true,
+    image: "beatbanger.jpg"
+  },
+  {
+    name: "LoveManiac",
+    author: "Glitchy",
+    category: "LoveManiac",
+    description: "The original LoveManiac mod.",
+    url: "https://notbuttershot.itch.io/lovemaniac-mod",
+    isNew: true,
+    image: "lovemaniac.png"
+  },
+  {
+    name: "LoveManiac: Scarlet Lust",
+    author: "Glitchy",
+    category: "LoveManiac",
+    description: "Scarlet Lust expansion for LoveManiac.",
+    url: "https://notbuttershot.itch.io/lovemaniac-scarlet-lust-mod",
+    isNew: true,
+    image: "scarlet-lust.png"
+  },
+  {
+    name: "ADULTTALE MOD",
+    author: "Glitchy",
+    category: "Adulttale",
+    description: "This is an gallery unlocker for Adulttale 0.29.3",
+    url: "https://not-sfw.itch.io/adulttale",
+    isNew: true,
+    image: "gif-adult.gif"
+  },
+  {
+    name: "LoveManiac Mod Loader",
+    author: "Glitchy",
+    category: "LoveManiac",
+    description: "Required loader used to install and run LoveManiac mods.",
+    url: "https://not-sfw.itch.io/love",
+    image: "lovemaniac-loader.png"
+  },
+  {
+    name: "LoveManiac: Scarlet Lust — 10 HP",
+    author: "susplayr",
+    category: "LoveManiac",
+    description: "Scarlet Lust with the 10 HP difficulty variant.",
+    url: "https://susplayr.itch.io/lovemaniac-scarlet-lust-mod-10-hp",
+    image: "scarlet-lust-10hp.png"
+  }
+];
 
     // Hide any mod whose "expires" time has passed (checked on every page load).
     const MODS = ALL_MODS.filter(m => !m.expires || Date.now() < new Date(m.expires).getTime());
