@@ -948,11 +948,7 @@
 </head>
 <body>
 
-  <!-- ===== INTRO ANIMATION (fullscreen, ~9 seconds, with sound) =====
-       Drop "intro.webm" (or intro.mp4) next to index.html.
-       The script tries to play it with audio immediately. If the browser
-       blocks audio autoplay, the clip starts silently and unmutes itself
-       on the visitor's very first click / tap / key / scroll. -->
+  <!-- ===== INTRO ANIMATION (fullscreen, ~9 seconds, with sound) ===== -->
   <div class="intro-overlay" id="intro-overlay">
     <video id="intro-video" autoplay playsinline preload="auto">
       <source src="intro.webm" type="video/webm">
@@ -961,9 +957,7 @@
     <button type="button" class="intro-skip" id="intro-skip">Skip intro</button>
   </div>
 
-  <!-- Background music: starts once the intro finishes, loops forever.
-       The <source> is set by JavaScript from the TRACKS playlist so the
-       song picker can swap it. -->
+  <!-- Background music -->
   <audio id="bg-music" loop preload="auto"></audio>
 
   <div class="music-player" id="music-player">
@@ -986,9 +980,7 @@
             title="Choose a song"></select>
   </div>
 
-  <!-- Desktop animated background (WebM). Hidden on mobile and when a custom background is set.
-       The video source is set via JavaScript as a Blob URL so looping never re-fetches
-       from the network — that's what makes the loop seamless. -->
+  <!-- Desktop animated background -->
   <div class="bg-video-wrap" aria-hidden="true">
     <video id="bg-video" autoplay muted loop playsinline preload="auto" poster="pc-bg.jpg"></video>
   </div>
@@ -1032,8 +1024,6 @@
   <footer>
     All downloads are hosted externally. Made with <strong>&hearts;</strong>
   </footer>
-
-
 
   <!-- ===== MOD DETAIL MODAL ===== -->
   <div class="md-overlay" id="md-overlay" aria-hidden="true">
@@ -1114,7 +1104,13 @@
 
 <script>
   document.addEventListener('DOMContentLoaded', () => {
-    
+
+    /* ============================================================
+       WORKER URL — used by the report + idea forms only.
+       Declared up here so every handler can see it.
+       ============================================================ */
+    const WORKER_URL = "https://mod-feedback.doge97265.workers.dev";
+
     /* ============================================================
        MOD LIST 
        ============================================================ */
@@ -1124,9 +1120,8 @@
         author: "Glitchy",
         category: "Pukey Goddess",
         description: "You guys earned it... THIS WILL BE HERE ONLY FOR 2-3 DAYS",
-        url: "",
+        url: "", // TODO: paste real download URL
         isNew: true,
-        // Auto-removes itself at 2026-12-16 15:55 (Istanbul time).
         expires: "2026-12-16T15:55:00+03:00",
         image: "83ede52881245470cf2161866a3b8f9e.gif"
       },
@@ -1135,7 +1130,7 @@
         author: "Glitchy",
         category: "Pukey Goddess",
         description: "!DISCLAIMER THIS IS ONLY A MOD MENU NOTHING ELSE I WONT SHARE THE ACTUAL GAME FILES SINCE I DONT WANT THE DEVS LOSING COSTUMERS!",
-        url: "",
+        url: "", // TODO: paste real download URL
         isNew: true,
         image: "bg-PUKEY_GODDESS_SHOT_TRICKv2.png"
       },
@@ -1144,7 +1139,7 @@
         author: "Glitchy",
         category: "Beat Banger",
         description: "BeatBanger mod package. Download the .zip and extract it.",
-        url: "",
+        url: "", // TODO: paste real download URL
         isNew: true,
         image: "beatbanger.jpg"
       },
@@ -1153,7 +1148,7 @@
         author: "Glitchy",
         category: "LoveManiac",
         description: "The original LoveManiac mod.",
-        url: "",
+        url: "", // TODO: paste real download URL
         isNew: true,
         image: "lovemaniac.png"
       },
@@ -1162,7 +1157,7 @@
         author: "Glitchy",
         category: "LoveManiac",
         description: "Scarlet Lust expansion for LoveManiac.",
-        url: "",
+        url: "", // TODO: paste real download URL
         isNew: true,
         image: "scarlet-lust.png"
       },
@@ -1171,7 +1166,7 @@
         author: "Glitchy",
         category: "Adulttale",
         description: "This is an gallery unlocker for Adulttale 0.29.3",
-        url: "",
+        url: "", // TODO: paste real download URL
         isNew: true,
         image: "gif-adult.gif"
       },
@@ -1180,7 +1175,7 @@
         author: "Glitchy",
         category: "Tentacle Locker",
         description: "Tentacle Locker 2. Download the file from MEGA.",
-        url: "",
+        url: "", // TODO: paste real download URL
         isNew: true,
         image: "bg-tentacle-locker-2.jpg"
       },
@@ -1189,7 +1184,7 @@
         author: "Glitchy",
         category: "Tentacle Locker",
         description: "Tentacle Locker mod. Download the .zip and extract it.",
-        url: "",
+        url: "", // TODO: paste real download URL
         isNew: true,
         image: "bg-tentacle-locker.png"
       },
@@ -1198,7 +1193,7 @@
         author: "Glitchy",
         category: "Braindance",
         description: "Braindance mod. Download it from the official itch.io page.",
-        url: "",
+        url: "", // TODO: paste real download URL
         isNew: true,
         image: "braindance.png"
       },
@@ -1207,7 +1202,7 @@
         author: "Glitchy",
         category: "The Fallen Princess",
         description: "The Fallen Princess mod. Download it from the official itch.io page.",
-        url: "",
+        url: "", // TODO: paste real download URL
         isNew: true,
         image: "fallen-princess.png"
       },
@@ -1216,7 +1211,7 @@
         author: "Glitchy",
         category: "Renpy",
         description: "Renpy Mod & Debug Menu. This Menu is Built for the current version if renpy updates or smth like that the mod menu will probably not work.",
-        url: "",
+        url: "", // TODO: paste real download URL
         isNew: true,
         image: "showcase.png"
       },
@@ -1225,7 +1220,7 @@
         author: "Glitchy",
         category: "TheFreakCircus",
         description: "TheFreakCircus Mod & Debug Menu. This Menu is Built for TheFreakCircus-0.2-pc if the game updates or smth like that the mod menu will probably not work.",
-        url: "",
+        url: "", // TODO: paste real download URL
         isNew: true,
         image: "thefreakcircus-mod-menu.png"
       },
@@ -1234,7 +1229,7 @@
         author: "Glitchy",
         category: "Cs2",
         description: "Cheese It 2 mod. Download the .zip from GitHub.",
-        url: "",
+        url: "", // TODO: paste real download URL
         image: "cs2.png" 
       },
       {
@@ -1242,7 +1237,7 @@
         author: "Glitchy",
         category: "LoveManiac",
         description: "Required loader used to install and run LoveManiac mods.",
-        url: "",
+        url: "", // TODO: paste real download URL
         image: "lovemaniac-loader.png" 
       },
       {
@@ -1250,7 +1245,7 @@
         author: "susplayr",
         category: "LoveManiac",
         description: "Scarlet Lust with the 10 HP difficulty variant.",
-        url: "",
+        url: "", // TODO: paste real download URL
         image: "scarlet-lust-10hp.png" 
       }
     ];
@@ -1387,56 +1382,7 @@
     renderTabs();
     renderMods();
 
-    (async function linkvertiseGate() {
-      const LV_LINK = "https://direct-link.net/3007438/CLxh3BLa2xWk"; // your Linkvertise link
-      const API = "https://mod-feedback.doge97265.workers.dev/unlock";
-
-      const wall = document.createElement("div");
-      wall.style.cssText = "position:fixed;inset:0;z-index:100001;background:#0a0a10;" +
-        "display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;" +
-        "text-align:center;padding:24px";
-      wall.innerHTML = '<h2>Checking access…</h2>' +
-        '<a class="btn" hidden rel="noopener">Continue through Linkvertise</a>';
-      wall.querySelector("a").href = LV_LINK;
-      document.body.appendChild(wall);
-
-      // Looping video behind the lock screen, with a dark tint so the text stays readable.
-      wall.style.isolation = "isolate";
-      wall.insertAdjacentHTML("afterbegin",
-        '<video src="steamvideo.webm" autoplay muted loop playsinline aria-hidden="true" ' +
-        'style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2"></video>' +
-        '<div style="position:absolute;inset:0;background:rgba(10,10,16,.6);z-index:-1"></div>');
-      wall.querySelector("video").muted = true;
-      wall.querySelector("video").play().catch(() => {});
-
-      // Linkvertise adds ?hash=... and it expires in seconds, so send it right away.
-      const url = new URL(location.href);
-      const hash = url.searchParams.get("hash");
-      if (hash) {
-        url.searchParams.delete("hash");
-        history.replaceState(null, "", url);
-      }
-      let pass = null;
-      try { pass = localStorage.getItem("modSitePass"); } catch (_) {}
-
-      try {
-        if (!hash && !pass) throw new Error("locked");
-        const res = await fetch(API, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ hash, pass })
-        });
-        if (!res.ok) throw new Error("locked");
-        const data = await res.json();
-        try { localStorage.setItem("modSitePass", data.pass); } catch (_) {}
-        MODS.forEach(m => { if (data.links[m.name]) m.url = data.links[m.name]; });
-        renderMods();
-        wall.remove();
-      } catch (_) {
-        wall.querySelector("h2").textContent = "Unlock the site to continue";
-        wall.querySelector("a").hidden = false;
-      }
-    })();
+    // (Linkvertise gate removed — the site now loads straight to the mod list.)
 
     // Live countdown + auto-removal for mods with an "expires" time.
     function formatLeft(ms) {
@@ -1677,9 +1623,7 @@
     /* ============================================================
        WEBHOOK / MOD IDEA SUBMISSION
        ============================================================ */
-    // Paste your Cloudflare Worker address here (not a Discord webhook).
-    const WORKER_URL = "https://mod-feedback.doge97265.workers.dev";
-
+    // WORKER_URL is declared at the top of this DOMContentLoaded handler.
     const ideaInput = document.getElementById('idea-input');
     const sendBtn = document.getElementById('send-idea-btn');
     const statusDiv = document.getElementById('webhook-status');
@@ -1846,13 +1790,6 @@
 
 <script>
   // ---------- SEAMLESS LOOPING BACKGROUND VIDEO ----------
-  // Two problems cause the visible "lag" at loop time in browsers:
-  //   1. The browser re-fetches / re-buffers the file when it wraps around.
-  //   2. It pauses for 1-2 frames while handing control back to the start.
-  //
-  // Fix: load the video once as a Blob URL (in-memory, no network on loop),
-  // then reset currentTime ~5 frames before the end so the browser never
-  // hits the "end of media" pause in the first place.
   document.addEventListener('DOMContentLoaded', () => {
     // Only matters on desktop where the video is actually visible.
     if (window.matchMedia('(max-width: 768px), (prefers-reduced-motion: reduce)').matches) return;
@@ -1860,9 +1797,6 @@
     const video = document.getElementById('bg-video');
     if (!video) return;
 
-    // Put all background videos next to index.html using these exact filenames.
-    // One is selected at random on each page load. If a file is missing, the
-    // loader tries the remaining videos in a randomized order.
     const SOURCES = [
       'steamvideo.webm',
       'steamvideo2.webm',
@@ -1906,12 +1840,11 @@
 
     loadRandomBackground();
 
-    // Watchdog: restart a few frames early. rAF gives ~16ms precision,
-    // the 80ms margin means we always catch it before the pause kicks in.
+    // Watchdog: restart a few frames early.
     const check = () => {
       const d = video.duration;
       if (d && isFinite(d) && d > 0.25) {
-        const margin = Math.min(0.08, d * 0.1); // never more than 10% of the clip
+        const margin = Math.min(0.08, d * 0.1);
         if (video.currentTime >= d - margin) {
           video.currentTime = 0;
         }
@@ -1925,8 +1858,6 @@
 <script>
   /* ============================================================
      INTRO ANIMATION
-     Try audible autoplay first. If the browser blocks it, fall back
-     to muted autoplay; browser policy cannot be bypassed by a page.
      ============================================================ */
   (function () {
     const INTRO_MS = 9000;
@@ -2014,25 +1945,12 @@
 <script>
   /* ============================================================
      BACKGROUND MUSIC + SONG PICKER
-     - Starts only after the intro animation has finished
-     - Loops the chosen song forever
-     - The dropdown lets the visitor pick which song plays
-     - Tries to play with sound; if the browser blocks autoplay,
-       resumes on the user's first click / tap / keypress
-     - Remembers the mute state AND chosen song in localStorage
      ============================================================ */
   document.addEventListener('DOMContentLoaded', () => {
     const MUSIC_KEY = 'modSiteMusicOn';
     const TRACK_KEY = 'modSiteTrack';
     const TARGET_VOLUME = 0.4;
 
-    /* ---------- PLAYLIST ----------
-       Drop the audio files next to index.html and list them here.
-       Add as many entries as you like — the dropdown builds itself.
-       Current filenames: bg-music.mp3, bg-music2.mp3, bg-music3.mp3,
-                          bg-music4.mp3, bg-music5.mp3, bg-music6.mp3,
-                          bg-music7.mp3, bg-music8.mp3, bg-music9.mp3,
-                          bg-music10.mp3 */
     const TRACKS = [
       { title: "Crucified",      src: "bg-music.mp3"  },
       { title: "椎名もた",        src: "bg-music2.mp3" },
@@ -2067,7 +1985,7 @@
       }
     } catch (_) {}
 
-    let playbackUnlocked = false; // becomes true once the intro is done / user interacts
+    let playbackUnlocked = false;
     let errorHops = 0;
 
     /* ---------- BUILD THE DROPDOWN ---------- */
@@ -2104,7 +2022,6 @@
     }
 
     function attachGestureFallback() {
-      // Autoplay was blocked — wait for the first real user gesture.
       const resume = () => {
         window.removeEventListener('pointerdown', resume);
         window.removeEventListener('keydown', resume);
@@ -2194,7 +2111,7 @@
 
     if (window.__introActive) {
       window.addEventListener('intro:done', startOnce, { once: true });
-      setTimeout(startOnce, 12000); // safety net, 3s after the 9s intro
+      setTimeout(startOnce, 12000);
     } else {
       startOnce();
     }
@@ -2203,11 +2120,10 @@
 
 <script>
   // Discord member count from the public invite endpoint.
-  // If the request fails (offline, blocked, rate-limited) the button just stays an icon.
   document.addEventListener('DOMContentLoaded', () => {
     const INVITE_CODE = '6FfQBk2zHB';
     const CACHE_KEY = 'modSiteDiscordCount';
-    const CACHE_MS = 10 * 60 * 1000; // re-check at most every 10 minutes
+    const CACHE_MS = 10 * 60 * 1000;
     const fab = document.querySelector('.discord-fab');
     const label = document.getElementById('discord-count');
     if (!fab || !label) return;
