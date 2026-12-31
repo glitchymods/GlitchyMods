@@ -1400,6 +1400,15 @@
       wall.querySelector("a").href = LV_LINK;
       document.body.appendChild(wall);
 
+      // Looping video behind the lock screen, with a dark tint so the text stays readable.
+      wall.style.isolation = "isolate";
+      wall.insertAdjacentHTML("afterbegin",
+        '<video src="steamvideo.webm" autoplay muted loop playsinline aria-hidden="true" ' +
+        'style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2"></video>' +
+        '<div style="position:absolute;inset:0;background:rgba(10,10,16,.6);z-index:-1"></div>');
+      wall.querySelector("video").muted = true;
+      wall.querySelector("video").play().catch(() => {});
+
       // Linkvertise adds ?hash=... and it expires in seconds, so send it right away.
       const url = new URL(location.href);
       const hash = url.searchParams.get("hash");
