@@ -1144,19 +1144,10 @@
         author: "Glitchy",
         category: "Pukey Goddess",
         description: "You guys earned it... THIS WILL BE HERE ONLY FOR 2-3 DAYS",
-        url: "", // TODO: paste real download URL
+        url: "", // No download URL provided
         isNew: true,
         expires: "2026-12-16T15:55:00+03:00",
         image: "83ede52881245470cf2161866a3b8f9e.gif"
-      },
-      {
-        name: "Drunken Goddess Reflux Mod",
-        author: "Glitchy",
-        category: "Pukey Goddess",
-        description: "!DISCLAIMER THIS IS ONLY A MOD MENU NOTHING ELSE I WONT SHARE THE ACTUAL GAME FILES SINCE I DONT WANT THE DEVS LOSING COSTUMERS!",
-        url: "", // TODO: paste real download URL
-        isNew: true,
-        image: "bg-PUKEY_GODDESS_SHOT_TRICKv2.png"
       },
       {
         name: "BeatBanger",
@@ -1172,7 +1163,7 @@
         author: "Glitchy",
         category: "LoveManiac",
         description: "The original LoveManiac mod.",
-        url: "", // TODO: paste real download URL
+        url: "https://notbuttershot.itch.io/lovemaniac-mod",
         isNew: true,
         image: "lovemaniac.png"
       },
@@ -1181,7 +1172,7 @@
         author: "Glitchy",
         category: "LoveManiac",
         description: "Scarlet Lust expansion for LoveManiac.",
-        url: "", // TODO: paste real download URL
+        url: "https://notbuttershot.itch.io/lovemaniac-scarlet-lust-mod",
         isNew: true,
         image: "scarlet-lust.png"
       },
@@ -1190,87 +1181,25 @@
         author: "Glitchy",
         category: "Adulttale",
         description: "This is an gallery unlocker for Adulttale 0.29.3",
-        url: "", // TODO: paste real download URL
+        url: "https://not-sfw.itch.io/adulttale",
         isNew: true,
         image: "gif-adult.gif"
-      },
-      {
-        name: "Tentacle Locker 2",
-        author: "Glitchy",
-        category: "Tentacle Locker",
-        description: "Tentacle Locker 2. Download the file from MEGA.",
-        url: "", // TODO: paste real download URL
-        isNew: true,
-        image: "bg-tentacle-locker-2.jpg"
-      },
-      {
-        name: "Tentacle Locker",
-        author: "Glitchy",
-        category: "Tentacle Locker",
-        description: "Tentacle Locker mod. Download the .zip and extract it.",
-        url: "", // TODO: paste real download URL
-        isNew: true,
-        image: "bg-tentacle-locker.png"
-      },
-      {
-        name: "Braindance",
-        author: "Glitchy",
-        category: "Braindance",
-        description: "Braindance mod. Download it from the official itch.io page.",
-        url: "", // TODO: paste real download URL
-        isNew: true,
-        image: "braindance.png"
-      },
-      {
-        name: "The Fallen Princess",
-        author: "Glitchy",
-        category: "The Fallen Princess",
-        description: "The Fallen Princess mod. Download it from the official itch.io page.",
-        url: "", // TODO: paste real download URL
-        isNew: true,
-        image: "fallen-princess.png"
-      },
-      {
-        name: "Renpy Mod Menu & Debugger",
-        author: "Glitchy",
-        category: "Renpy",
-        description: "Renpy Mod & Debug Menu. This Menu is Built for the current version if renpy updates or smth like that the mod menu will probably not work.",
-        url: "", // TODO: paste real download URL
-        isNew: true,
-        image: "showcase.png"
-      },
-      {
-        name: "TheFreakCircus Mod Menu",
-        author: "Glitchy",
-        category: "TheFreakCircus",
-        description: "TheFreakCircus Mod & Debug Menu. This Menu is Built for TheFreakCircus-0.2-pc if the game updates or smth like that the mod menu will probably not work.",
-        url: "", // TODO: paste real download URL
-        isNew: true,
-        image: "thefreakcircus-mod-menu.png"
-      },
-      {
-        name: "Cheese It 2",
-        author: "Glitchy",
-        category: "Cs2",
-        description: "Cheese It 2 mod. Download the .zip from GitHub.",
-        url: "", // TODO: paste real download URL
-        image: "cs2.png" 
       },
       {
         name: "LoveManiac Mod Loader",
         author: "Glitchy",
         category: "LoveManiac",
         description: "Required loader used to install and run LoveManiac mods.",
-        url: "", // TODO: paste real download URL
-        image: "lovemaniac-loader.png" 
+        url: "https://not-sfw.itch.io/love",
+        image: "lovemaniac-loader.png"
       },
       {
         name: "LoveManiac: Scarlet Lust — 10 HP",
         author: "susplayr",
         category: "LoveManiac",
         description: "Scarlet Lust with the 10 HP difficulty variant.",
-        url: "", // TODO: paste real download URL
-        image: "scarlet-lust-10hp.png" 
+        url: "https://susplayr.itch.io/lovemaniac-scarlet-lust-mod-10-hp",
+        image: "scarlet-lust-10hp.png"
       }
     ];
 
@@ -1292,9 +1221,7 @@
     const CENSOR_STORAGE_KEY = "modSiteCensorMode";
     const CENSORED_MOD_NAMES = new Set([
       "ADULTTALE MOD",
-      "BeatBanger", "LoveManiac", "LoveManiac: Scarlet Lust",
-      "Braindance", "The Fallen Princess",
-      "Tentacle Locker", "Tentacle Locker 2"
+      "BeatBanger", "LoveManiac", "LoveManiac: Scarlet Lust"
     ]);
     let censorMode = true;
     try {
@@ -1385,9 +1312,9 @@
             <h2>${mod.name}</h2>
             <p>${mod.description}</p>
             ${mod.expires ? `<div class="expiry" data-expires="${mod.expires}"></div>` : ''}
-            <a class="btn" href="${mod.url}" data-mod-name="${safeName}" target="_blank" rel="noopener noreferrer">
-              ${DOWNLOAD_ICON} Download Mod
-            </a>
+            ${mod.url
+              ? `<a class="btn" href="${mod.url}" data-mod-name="${safeName}" target="_blank" rel="noopener noreferrer">${DOWNLOAD_ICON} Download Mod</a>`
+              : `<span class="btn" style="opacity:.45;cursor:not-allowed;pointer-events:none;">${DOWNLOAD_ICON} Coming soon</span>`}
             <button class="report-btn" type="button" data-report-mod="${safeName}">
               ⚑ Report broken download
             </button>
@@ -1559,8 +1486,17 @@
       mdMeta.innerHTML =
         `<span>Made by <strong>${esc(mod.author)}</strong></span>` +
         `<span>Category: ${esc(mod.category)}</span>`;
-      mdDownload.href = mod.url;
-      mdDownload.innerHTML = DOWNLOAD_ICON + ' Download Mod';
+      if (mod.url) {
+        mdDownload.href = mod.url;
+        mdDownload.style.pointerEvents = '';
+        mdDownload.style.opacity = '';
+        mdDownload.innerHTML = DOWNLOAD_ICON + ' Download Mod';
+      } else {
+        mdDownload.href = '#';
+        mdDownload.style.pointerEvents = 'none';
+        mdDownload.style.opacity = '.45';
+        mdDownload.innerHTML = DOWNLOAD_ICON + ' Coming soon';
+      }
       mdDesc.textContent = mod.description;
       const mdExpiry = document.getElementById('md-expiry');
       if (mod.expires) { mdExpiry.dataset.expires = mod.expires; mdExpiry.hidden = false; tickExpiry(); }
@@ -1623,7 +1559,11 @@
 
     mdCopy.addEventListener('click', async () => {
       const mod = currentList[mdIndex];
-      if (!mod) return;
+      if (!mod || !mod.url) {
+        mdCopy.textContent = 'No link';
+        setTimeout(() => { mdCopy.textContent = 'Copy link'; }, 1500);
+        return;
+      }
       try {
         await navigator.clipboard.writeText(mod.url);
         mdCopy.textContent = 'Copied!';
