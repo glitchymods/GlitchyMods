@@ -2127,6 +2127,18 @@ const ALL_MODS = [
       .catch(err => console.warn('Discord count unavailable:', err));
   });
 </script>
-
+<!-- JUICYADS START -->
+<aside id="juicy-slot" aria-label="Advertisement" style="display:flex;justify-content:center;min-height:250px;margin-bottom:22px">
+<!-- JuicyAds v3.0 -->
+<script type="text/javascript" data-cfasync="false" async src="https://poweredby.jads.co/js/jads.js"></script>
+<ins id="1141904" data-width="300" data-height="250"></ins>
+<script type="text/javascript" data-cfasync="false" async>(adsbyjuicy = window.adsbyjuicy || []).push({'adzone':1141904});</script>
+<!--JuicyAds END-->
+</aside>
+<script>
+  document.getElementById('ad-slot')?.remove();
+  document.querySelector('main').prepend(document.getElementById('juicy-slot'));
+</script>
+<!-- JUICYADS END -->
 </body>
 </html>
